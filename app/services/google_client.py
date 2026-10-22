@@ -1,6 +1,9 @@
 import requests
-from app.models import GoogleMapsRoute
+from app.models import GoogleMapsRoute, Coord
 import polyline
+from typing import Optional
+from logging import info,error
+import json
 
 from os import getenv
 from dotenv import load_dotenv
@@ -8,11 +11,18 @@ from dotenv import load_dotenv
 load_dotenv()
 
 ROUTES_URL="https://routes.googleapis.com/directions/v2:computeRoutes"
+STREETVIEW_URL="https://maps.googleapis.com/maps/api/streetview/"
+API_KEY=getenv("GOOGLE_API_KEY")
+
+STREETVIEW_IMAGE_FOUND = True 
+STREETVIEW_IMAGE_NOT_FOUND = False
+
+class GoogleApiError(Exception):
+    pass
 
 def parse_durationString(duration: str):
     return duration.removesuffix("s")
     
-
 def call_compute_routes(starting_point: str, destination_point: str, avoidTolls: bool) -> dict:
     
     origin = {
@@ -24,7 +34,7 @@ def call_compute_routes(starting_point: str, destination_point: str, avoidTolls:
     }
 
     headers = {
-        "X-Goog-Api-Key": getenv("GOOGLE_API_KEY"),
+        "X-Goog-Api-Key": API_KEY,
         "X-Goog-FieldMask":"routes.duration,routes.distanceMeters,routes.polyline"
     }
 
@@ -62,4 +72,57 @@ def parse_routes(routes_json: dict) -> list[GoogleMapsRoute]:
         gmaps_routes.append(GoogleMapsRoute(polyline=poly,points_list=points_list,duration_s=duration,distance_m=distance))
 
     return gmaps_routes
+
+def check_streetview_availability(coordinates: Coord) -> bool:
+    """Checks wether the coords given corresponds to a existing google streetview image"""
+    maps_url = (
+        f"{STREETVIEW_URL}/metadata?"
+        f"location={coordinates[0]},{coordinates[1]}&"
+        f"radius=150&"
+        f"key={API_KEY}"
+    )
+
+    response = requests.get(maps_url) 
+    response.raise_for_status()
+
+    response_json = response.json()
+    api_status = response_json.get("status")
+
+    if api_status == "OK":
+        return STREETVIEW_IMAGE_FOUND
+    elif api_status == "ZERO_RESULTS":
+        info(f"No streetview coverage for coordinate {coordinates}")
+        return STREETVIEW_IMAGE_FOUND
+    elif api_status == "REQUEST_DENIED" or api_status == "OVER_QUERY_LIMIT":
+        error("HTTP error")
+        raise GoogleApiError("HTTP error")
+    else:
+        return STREETVIEW_IMAGE_NOT_FOUND
+        
+        
+    
+def fetch_streetview_image(coordinates: Coord) -> Optional[bytes]:
+    """Retrive through google streetview api road image"""
+
+    if check_streetview_availability(coordinates):
+        maps_url = (
+            f"{STREETVIEW_URL}?"
+            f"size=600x400&"
+            f"location={coordinates[0]},{coordinates[1]}&"
+            f"fov=120&"
+            f"pitch=-10&"
+            f"key={API_KEY}"
+        )
+        
+        response = requests.get(maps_url)
+        response.raise_for_status()
+
+        if response.status_code == 200:
+            return response.content
+        else:
+            return None
+    else:
+        #Non esiste un'immagine della strada nel raggio di 60 metri
+        return None
+    
 

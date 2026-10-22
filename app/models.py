@@ -44,7 +44,7 @@ class RouteSummary:
     distance_by_surface: dict[str, float]
     critical_m: float                # metri con voto <= soglia
     unrated_m: float                 # metri senza giudizio
-    pairs: list[tuple[ValhallaSegment, ClassifiedSegment | None]]  # per la mappa, più avanti
+    pairs: list[SegmentTuple]  # per la mappa, più avanti
 
 @dataclass 
 class SegmentsChunk:
