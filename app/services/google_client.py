@@ -3,7 +3,6 @@ from app.models import GoogleMapsRoute, Coord
 import polyline
 from typing import Optional
 from logging import info,error
-import json
 
 from os import getenv
 from dotenv import load_dotenv
