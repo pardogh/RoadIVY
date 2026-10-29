@@ -87,6 +87,17 @@ def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> l
     chunks = []
 
     for seg in classified_segments:
+        if current_cumulative_distance >= 2000:
+            weighted_average =  current_weighted_score / current_cumulative_distance
+            if weighted_average <= 2.5:
+                chunk = SegmentsChunk(road_type=current_road_type, length=current_cumulative_distance, avg_score=weighted_average,segments=current_segments_list.copy())
+                chunks.append(chunk)
+            
+            current_cumulative_distance = 0.0
+            current_weighted_score = 0.0
+            current_segments_list.clear()
+            current_road_type = ""
+
         if current_road_type and current_road_type != seg.road_type:
             if current_cumulative_distance > 0 : weighted_average =  current_weighted_score / current_cumulative_distance
             if current_cumulative_distance >= MIN_CUMULATIVE_DISTANCE_PER_ROAD_TYPE.get(current_road_type,inf) and weighted_average <= 2.5:
@@ -122,7 +133,7 @@ def get_sample_points_from_chunk(chunk: SegmentsChunk) -> list[Coord]:
     coordinates_list = []
 
     if(points_number == 1):
-        #chunk shorter than distance hit rate for his road_type
+        #chunk shorter than distance hit rate for its road_type
         for seg in chunk.segments:
             cumulative_lenght_from_start += seg.segment.length
 
@@ -131,7 +142,7 @@ def get_sample_points_from_chunk(chunk: SegmentsChunk) -> list[Coord]:
                 coordinates_list.append(seg.segment.coords[segment_coords_list_size // 2]) #Extracts the coordinate in the middle of the segment coordinates array
                 break
     else:
-        #chunk longer than distance hit rate for his road_type 
+        #chunk longer than distance hit rate for its road_type 
         for seg in chunk.segments:
             cumulative_lenght_from_start += seg.segment.length 
 
