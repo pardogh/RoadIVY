@@ -91,7 +91,7 @@ def check_streetview_availability(coordinates: Coord) -> bool:
         return STREETVIEW_IMAGE_FOUND
     elif api_status == "ZERO_RESULTS":
         info(f"No streetview coverage for coordinate {coordinates}")
-        return STREETVIEW_IMAGE_FOUND
+        return STREETVIEW_IMAGE_NOT_FOUND
     elif api_status == "REQUEST_DENIED" or api_status == "OVER_QUERY_LIMIT":
         error("HTTP error")
         raise GoogleApiError("HTTP error")
@@ -121,7 +121,7 @@ def fetch_streetview_image(coordinates: Coord) -> Optional[bytes]:
         else:
             return None
     else:
-        #Non esiste un'immagine della strada nel raggio di 60 metri
+        #Non esiste un'immagine della strada nel raggio di 150 metri --> probabilmente non c'è proprio la mappatura di quella strada
         return None
     
 

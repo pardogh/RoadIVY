@@ -24,7 +24,7 @@ client = genai.Client(api_key=API_KEY,
                       http_options={"timeout" : 10000})
 
 
-def analyze_road_image(image_in_bytes: bytes, mime_type: str = "image/png") -> RoadConditionResult:
+def analyze_road_image(image_in_bytes: bytes, mime_type: str = "image/jpeg") -> RoadConditionResult:
     """Given the content of google maps static api response, the function provides it to google cloud ai to get classification"""
     
     prompt = """Evaluate the road surface in this image for driving safety/quality:

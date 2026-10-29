@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional
+from pydantic import field
 
 Coord = tuple[float, float]
 SegmentTuple = tuple["ValhallaSegment",Optional["ClassifiedSegment"]]
@@ -18,11 +19,12 @@ class ValhallaSegment:
 @dataclass 
 class ClassifiedSegment:
     segment: ValhallaSegment  # il pezzo di strada a cui si riferisce il giudizio
-    source: str               # "osm", "ai"...
+    source: str               # "osm", "ai"
     road_type: str
     surface_type: str
     condition_score: int
     confidence: float
+    issues: list[str] = field(default_factory=list)
 
 @dataclass 
 class GoogleMapsRoute:

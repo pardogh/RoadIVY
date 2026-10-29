@@ -2,7 +2,8 @@ from app.models import *
 from app.services.google_client import call_compute_routes,parse_routes
 from app.classification.osm_classifier import OsmRulesClassifier
 from app.services.valhalla_client import get_segments
-from math import inf
+from math import inf 
+from app.services.road_evaluator import evaluate_chunk
 
 CRITICAL_SCORE_THRESHOLD = 2
 MAX_CONFIDENCE_FOR_AI = 0.4
@@ -60,7 +61,10 @@ def summarize(
     return RouteSummary(polyline=route.polyline, distance_m=route.distance_m, duration_s=route.duration_s, quality_score=quality_score, coverage=coverage, distance_by_road_type=meters_by_road_type, distance_by_surface=meters_by_road_surface, critical_m=total_critical_meters, unrated_m=total_non_classified_meters, pairs=pairs)
         
 def filter_segments_for_ai(pairs: list[SegmentTuple]) -> list[ClassifiedSegment]:
-    #This function will select betweeen all road segments those that will need to be analyzed by AI
+    """This function will select betweeen all road segments those that will need to be analyzed by AI.
+    Valid pairs are represented by those whome have both Valhalla and Classifed Segment, moreover
+    it's required that classified segments at least show condition_score or confidence under a certain
+    threshold"""
     segments_to_analyze = []
 
     for val_seg, class_seg in pairs:
@@ -73,7 +77,8 @@ def filter_segments_for_ai(pairs: list[SegmentTuple]) -> list[ClassifiedSegment]
     return segments_to_analyze 
 
 def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> list[SegmentsChunk]:
-    """Defines which series of route segments needs to be analyzed with AI"""
+    """Defines which series of route segments needs to be analyzed with AI. They are defined as "chunks" and 
+    they require to have a minimum length which is defined by their general road type"""
     current_road_type = ""
     current_cumulative_distance = 0.0
     current_weighted_score = 0.0
@@ -145,6 +150,13 @@ def analyze_route(route: GoogleMapsRoute) -> RouteSummary:
     classifier = OsmRulesClassifier()
 
     pairs = [(seg, classifier.classify(seg)) for seg in segments]
+
+    segments_for_ai = filter_segments_for_ai(pairs)
+    chunks = filter_road_chunks_for_ai(segments_for_ai)
+
+    for chunk in chunks:
+        sample_points = get_sample_points_from_chunk(chunk)
+        evaluate_chunk(sample_points,chunk)
 
     return summarize(pairs,route)
 
