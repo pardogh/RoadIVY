@@ -22,7 +22,7 @@ class RouteSaveRequest(BaseModel):
 # risposta inviata al frontend per le rotte salvate
 class SavedRouteResponse(BaseModel):
     route_key: str
-    user_key: str
+    user_id: str
     starting_point: Optional[str]
     destination_point: Optional[str]
     duration: Optional[int]

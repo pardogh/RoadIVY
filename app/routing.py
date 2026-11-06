@@ -116,7 +116,7 @@ def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> l
         score = seg.condition_score if seg.condition_score is not None else 0
         current_weighted_score += score * seg.segment.length
 
-    if current_road_type:
+    if current_road_type and current_cumulative_distance > 0:
         weighted_average = current_weighted_score / current_cumulative_distance
         if current_cumulative_distance >= MIN_CUMULATIVE_DISTANCE_PER_ROAD_TYPE.get(current_road_type,inf) and weighted_average <= 2.5:
             chunk = SegmentsChunk(road_type=current_road_type, length=current_cumulative_distance, avg_score=weighted_average,segments=current_segments_list.copy())
@@ -127,8 +127,9 @@ def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> l
 
 def get_sample_points_from_chunk(chunk: SegmentsChunk) -> list[Coord]:
     """Extract coordinates from chunks that will be given to vision ai for segment classification"""
-    points_number = max(chunk.length // SAMPLE_INTERVAL_PER_ROAD_TYPE[chunk.road_type], 1)
     cumulative_lenght_from_start = 0 
+    interval = SAMPLE_INTERVAL_PER_ROAD_TYPE.get(chunk.road_type,1000)
+    points_number = points_number = max(int(chunk.length // interval), 1)
 
     coordinates_list = []
 
@@ -146,7 +147,7 @@ def get_sample_points_from_chunk(chunk: SegmentsChunk) -> list[Coord]:
         for seg in chunk.segments:
             cumulative_lenght_from_start += seg.segment.length 
 
-            if(cumulative_lenght_from_start >= SAMPLE_INTERVAL_PER_ROAD_TYPE[chunk.road_type]):
+            if(cumulative_lenght_from_start >= interval):
                 segment_coords_list_size = len(seg.segment.coords)
                 coordinates_list.append(seg.segment.coords[segment_coords_list_size // 2])  
                 cumulative_lenght_from_start = 0

@@ -14,6 +14,7 @@ def save_classified_segments(session: Session, classifiedSegments: list[Classifi
         wkt_coords = ", ".join([f"{coord.lon} {coord.lat}" for coord in val_seg.coords])
 
         new_db_segment = ClassifiedSegmentModel(
+            segment_key = val_seg.segment_key,
             way_id = val_seg.way_id,
             geom = WKTElement(wkt_coords, srid=4326),
             road_type = class_seg.road_type,
@@ -21,7 +22,6 @@ def save_classified_segments(session: Session, classifiedSegments: list[Classifi
             confidence = class_seg.confidence,
             condition_score = class_seg.condition_score,
             source = class_seg.source,
-            issues = class_seg.issues,
             issues=class_seg.issues or []
         )
 

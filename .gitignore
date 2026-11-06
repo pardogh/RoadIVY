@@ -9,3 +9,4 @@ pgdata/
 .vscode/
 .tests/data
 .__pycache__
+.dumped_projects

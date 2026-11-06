@@ -32,13 +32,13 @@ class UserModel(Base):
     nickname: Mapped[Optional[str]] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    routes: Mapped[list["SavedRouteModel"]] = relationship("SavedRoute", back_populates="user", cascade="all, delete-orphan")
+    routes: Mapped[list["SavedRouteModel"]] = relationship("SavedRouteModel", back_populates="user", cascade="all, delete-orphan")
 
 class SavedRouteModel(Base):
     __tablename__ = 'saved_routes'
 
     route_key: Mapped[str] = mapped_column(String, primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
     starting_point: Mapped[Optional[str]] = mapped_column(String)
     destination_point: Mapped[Optional[str]] = mapped_column(String)
     duration: Mapped[Optional[int]] = mapped_column(Integer)

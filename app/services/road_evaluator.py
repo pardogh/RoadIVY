@@ -17,6 +17,9 @@ def evaluate_chunk(coordinates: list[Coord], chunk: SegmentsChunk):
     total_confidence = 0.0 
     merged_issues = set()    
 
+    if not coordinates:
+        return 
+
     for coord in coordinates:
         evaluation = evaluate_coord(coord)
         total_condition_score += evaluation.condition_score

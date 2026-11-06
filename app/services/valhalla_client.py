@@ -26,7 +26,7 @@ def call_trace_attributes(points: list[tuple[float, float]]) -> dict:
     """Manda i punti a Valhalla e restituisce il JSON grezzo."""
 
     if not points:
-        return ValueError
+        raise ValueError
 
     shape=[]
     for lat,lon in points:
