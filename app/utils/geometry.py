@@ -1,9 +1,5 @@
 from app.models import *
-from app.services.google_client import call_compute_routes,parse_routes
-from app.classification.osm_classifier import OsmRulesClassifier
-from app.services.valhalla_client import get_segments
 from math import inf 
-from app.services.road_evaluator import evaluate_chunk
 
 CRITICAL_SCORE_THRESHOLD = 2
 MAX_CONFIDENCE_FOR_AI = 0.4
@@ -19,6 +15,14 @@ SAMPLE_INTERVAL_PER_ROAD_TYPE = {
     "extraurban": 1500, # 1 foto ogni 1.5km
     "urban": 400        # 1 foto ogni 400m
 }
+
+def are_adjacent(seg1: ClassifiedSegment, seg2: ClassifiedSegment) -> bool:
+    """Verifica se il punto finale del primo segmento è il punto iniziale del secondo."""
+    last_coord_seg1 = seg1.segment.coords[-1]
+    first_coord_seg2 = seg2.segment.coords[0]
+    return last_coord_seg1 == first_coord_seg2
+
+
 
 def summarize(
     pairs: list[SegmentTuple],
@@ -79,6 +83,7 @@ def filter_segments_for_ai(pairs: list[SegmentTuple]) -> list[ClassifiedSegment]
 def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> list[SegmentsChunk]:
     """Defines which series of route segments needs to be analyzed with AI. They are defined as "chunks" and 
     they require to have a minimum length which is defined by their general road type"""
+
     current_road_type = ""
     current_cumulative_distance = 0.0
     current_weighted_score = 0.0
@@ -86,41 +91,50 @@ def filter_road_chunks_for_ai(classified_segments: list[ClassifiedSegment]) -> l
 
     chunks = []
 
+    def flush_current_chunk():
+        nonlocal current_cumulative_distance, current_weighted_score, current_segments_list, current_road_type
+        if current_cumulative_distance > 0 and current_road_type:
+            weighted_average = current_weighted_score / current_cumulative_distance
+            min_length = MIN_CUMULATIVE_DISTANCE_PER_ROAD_TYPE.get(current_road_type, inf)
+
+            if current_cumulative_distance >= min_length and weighted_average <= 2.5:
+                chunk = SegmentsChunk(
+                    road_type=current_road_type,
+                    length=current_cumulative_distance,
+                    avg_score=weighted_average,
+                    segments=current_segments_list.copy()
+                )
+                chunks.append(chunk)
+
+        current_road_type = ""
+        current_cumulative_distance = 0.0
+        current_weighted_score = 0.0
+        current_segments_list = []
+
+    chunks = []
+
     for seg in classified_segments:
+
         if current_cumulative_distance >= 2000:
             weighted_average =  current_weighted_score / current_cumulative_distance
             if weighted_average <= 2.5:
-                chunk = SegmentsChunk(road_type=current_road_type, length=current_cumulative_distance, avg_score=weighted_average,segments=current_segments_list.copy())
-                chunks.append(chunk)
-            
-            current_cumulative_distance = 0.0
-            current_weighted_score = 0.0
-            current_segments_list.clear()
-            current_road_type = ""
+                flush_current_chunk()
 
-        if current_road_type and current_road_type != seg.road_type:
-            if current_cumulative_distance > 0 : weighted_average =  current_weighted_score / current_cumulative_distance
-            if current_cumulative_distance >= MIN_CUMULATIVE_DISTANCE_PER_ROAD_TYPE.get(current_road_type,inf) and weighted_average <= 2.5:
-                chunk = SegmentsChunk(road_type=current_road_type, length=current_cumulative_distance, avg_score=weighted_average,segments=current_segments_list.copy())
-                chunks.append(chunk)
+        elif current_segments_list and not are_adjacent(current_segments_list[-1], seg):
+            flush_current_chunk()
 
-            current_cumulative_distance = 0.0
-            current_weighted_score = 0.0
-            current_segments_list.clear()
-            current_road_type = ""
-        
-        current_road_type = seg.road_type 
+        elif current_road_type and current_road_type != seg.road_type:
+            flush_current_chunk()
+
+        # Accumulo del segmento corrente
+        current_road_type = seg.road_type
         current_cumulative_distance += seg.segment.length
         current_segments_list.append(seg)
 
         score = seg.condition_score if seg.condition_score is not None else 0
         current_weighted_score += score * seg.segment.length
 
-    if current_road_type and current_cumulative_distance > 0:
-        weighted_average = current_weighted_score / current_cumulative_distance
-        if current_cumulative_distance >= MIN_CUMULATIVE_DISTANCE_PER_ROAD_TYPE.get(current_road_type,inf) and weighted_average <= 2.5:
-            chunk = SegmentsChunk(road_type=current_road_type, length=current_cumulative_distance, avg_score=weighted_average,segments=current_segments_list.copy())
-            chunks.append(chunk)
+    flush_current_chunk()
             
     return chunks
 
@@ -154,29 +168,3 @@ def get_sample_points_from_chunk(chunk: SegmentsChunk) -> list[Coord]:
 
     return coordinates_list
 
-
-def analyze_route(route: GoogleMapsRoute) -> RouteSummary:
-    """Analizza UNA route: Valhalla -> classificazione -> summarize."""
-
-    segments = get_segments(route.points_list)
-    classifier = OsmRulesClassifier()
-
-    pairs = [(seg, classifier.classify(seg)) for seg in segments]
-
-    segments_for_ai = filter_segments_for_ai(pairs)
-    chunks = filter_road_chunks_for_ai(segments_for_ai)
-
-    for chunk in chunks:
-        sample_points = get_sample_points_from_chunk(chunk)
-        evaluate_chunk(sample_points,chunk)
-
-    return summarize(pairs,route)
-
-def get_scored_routes(start: str, end: str, avoid_tolls: bool = False) -> list[RouteSummary]:
-    """Public functions: from a couple of indexes returns a list of summarized routes"""
-    summarized_routes = []
-    for route in parse_routes(call_compute_routes(starting_point=start, destination_point=end, avoidTolls=avoid_tolls)):
-        summarized_routes.append(analyze_route(route))
-
-    return summarized_routes
-        

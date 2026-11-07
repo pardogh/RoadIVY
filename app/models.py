@@ -9,7 +9,7 @@ SegmentTuple = tuple["ValhallaSegment",Optional["ClassifiedSegment"]]
 
 @dataclass
 class ValhallaSegment:
-    segment_key: str          # identificatore del pezzo di strada (lo calcola il client)
+    segment_key: str          # identificatore del pezzo di strada
     way_id: int
     length: float             # metri
     road_class: str | None
