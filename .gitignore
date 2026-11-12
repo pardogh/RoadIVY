@@ -9,5 +9,5 @@ pgdata/
 .vscode/
 .tests/data
 .__pycache__
-.dumped_projects/
+dumped_projects/
 .pytest_cache
