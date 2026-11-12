@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Road Quality Navigator | Analisi Superfice stradale & Routing AI</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <div class="nav-brand">
+                <span class="logo-icon">blabla</span>
+                <span class="logo-text">RoadQuality<strong>AI</strong></span>
+            </div>
+            
+            <ul class="nav-links">
+                <li><a href="frontend/index.html">Home</a></li>
+                <li><a href="frontend/dashboard.html>">Dashboard</a></li>
+                <li><a href="frontend/favorites.html">Percorsi Salvati</a></li>
+            </ul>
+
+            <div class="nav-auth">
+                <a href="auth.html" class="btn btn-outline">Accedi</a>
+                <a href="auth.html?mode=register" class="btn btn-primary">Registrati</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero-section">
+            <div class="hero-container">
+                <div class="hero-content">
+                    <span class="badge">Intelligenza Artificiale & Routing</span>
+                    <h1>Viaggia solo su strade in <strong>perfette condizioni</strong></h1>
+                    <p>
+                        RoadQualityAI analizza la qualità del manto stradale combinando OpenStreetMap, 
+                        la rete Valhalla e l'analisi visiva tramite AI per garantirti percorsi sicuri ed efficienti.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="dashboard.html" class="btn btn-large btn-primary">Calcola una Rotta</a>
+                        <a href="#features" class="btn btn-large btn-secondary">Scopri come funziona</a>
+                    </div>
+                </div>
+                
+                <div class="hero-image-placeholder">
+                    <!-- Qui metteremo una card o un'anteprima grafica della mappa -->
+                    <div class="preview-card">
+                        <div class="status-indicator good">Qualità Media: 4.2 / 5</div>
+                        <p>Segmenti analizzati: <strong>1.450 km</strong></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="features" class="features-section">
+            <div class="section-title">
+                <h2>Come funziona la nostra tecnologia</h2>
+                <p>Un'architettura a tre livelli per una classificazione accurata della superfice stradale</p>
+            </div>
+
+            <div class="features-grid">
+                <!-- Card 1: Valhalla & OSM -->
+                <article class="feature-card">
+                    <div class="card-icon">🧭</div>
+                    <h3>Routing Valhalla & OSM</h3>
+                    <p>Segmentazione geometrica della rotta e prima stima di base basata sulle regole OpenStreetMap</p>
+                </article>
+
+                <!-- Card 2: Cache Smart -->
+                <article class="feature-card">
+                    <div class="card-icon">⚡</div>
+                    <h3>Cache Spaziale Smart</h3>
+                    <p>Evitiamo ri-analisi inutili salvando i dati validi nel DB. Interveniamo con l'AI solo se oltre il 25% del tratto è datato o mancante.</p>
+                </article>
+
+                <!-- Card 3: Vision AI -->
+                <article class="feature-card">
+                    <div class="card-icon">👁️</div>
+                    <h3>Computer Vision AI</h3>
+                    <p>Valutazione fotografica automatica sui segmenti stradali degradati o privi di dati OSM affidabili.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 RoadQualityAI — Progetto di Classificazione & Routing Stradale</p>
+            <ul class="footer-links">
+                <li><a href="dashboard.html">Mappa</a></li>
+                <li><a href="auth.html">Accedi</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+</body>
+</html>
