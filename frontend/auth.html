@@ -36,8 +36,15 @@
                         <input type="email" id="login-email" required placeholder="nome@esempio.com">
                     </div>
                     <div class="input-group">
-                        <label for="login-password">Password</label>
-                        <input type="password" id="login-password" required placeholder="••••••••">
+                        <div class="label-row">
+                            <label for="login-password">Password</label>
+                            <a href="forgot_password.html" class="forgot-pwd-link">Password dimenticata?</a>
+                        </div>
+                        
+                        <div class="password-wrapper">
+                            <input type="password" id="login-password" placeholder="••••••••" required>
+                            <button type="button" class="toggle-password" id="toggle-login-pwd" aria-label="Mostra password">👁️</button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-full">Accedi</button>
                 </form>
@@ -68,8 +75,20 @@
                             <input type="email" id="reg-email" placeholder="nome@esempio.com" required>
                         </div>
                         <div class="input-group">
-                            <label for="reg-password">Password</label>
-                            <input type="password" id="reg-password" minlength="8" placeholder="Min. 8 caratteri" required>
+                            <div class="label-row">
+                                <label for="reg-password">Password</label>
+                            </div>
+                            <div class="password-wrapper">
+                                <input type="password" id="reg-password" minlength="8" maxlength="16" placeholder="********" required>
+                                <button type="button" class="toggle-password" id="toggle-reg-pwd" aria-label="Mostra password">👁️</button>
+                            </div>
+                            <div class="password-requirements">
+                                <div id="lenght-req" class="req-item req-unmet">➔ Minimo 8 caratteri</div>
+                                <div id="minusc-req" class="req-item req-unmet">➔ Almeno 1 Minuscolo</div>
+                                <div id="maiusc-req" class="req-item req-unmet">➔ Almeno 1 Maiuscolo</div>
+                                <div id="digit-req" class="req-item req-unmet">➔ Almeno 1 Numero (0-9)</div>
+                                <div id="specialchar-req" class="req-item req-unmet">➔ Almeno 1 Carattere speciale (!, &, £, %)</div>
+                            </div>
                         </div>
                     </div>
 
