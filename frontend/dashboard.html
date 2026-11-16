@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - RoadQualityAI</title>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Creerai questo file per i layout specifici della dashboard (es. griglia mappa/sidebar) -->
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="dashboard-page">
+
+    <!-- HEADER: Identico alle altre pagine -->
+    <header class="main-header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <span class="logo-icon">blabla</span>
+                <span class="logo-text">RoadQuality<strong>AI</strong></span>
+            </div>
+            
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="favorites.html">Percorsi Salvati</a></li>
+            </ul>
+
+            <div class="nav-auth">
+                <!-- Il pulsante di logout -->
+                <button id="btn-logout" class="btn btn-outline">Esci</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="dashboard-main">
+        
+        <!-- RIGA 1: Sidebar (Ricerca/Filtri) a sinistra, Mappa a destra -->
+        <section class="dashboard-top-section">
+            
+            <!-- COLONNA SINISTRA: Controlli -->
+            <aside class="dashboard-sidebar">
+                
+                <!-- Blocco Ricerca Percorso -->
+                <div class="sidebar-block search-block">
+                    <h2>Calcola Rotta</h2>
+                    <div class="input-group">
+                        <label for="route-start">Partenza</label>
+                        <!-- Creiamo un wrapper per posizionare l'icona dentro l'input -->
+                        <div class="input-with-icon">
+                            <input type="text" id="route-start" placeholder="Es. Milano Centrale..." required>
+                            <button type="button" id="btn-my-location" class="location-btn" title="Usa la mia posizione">🎯</button>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="route-end">Destinazione</label>
+                        <input type="text" id="route-end" class="search-bar-input" placeholder="Es. Lago di Como..." required>
+                    </div>
+                    <button id="btn-calculate-route" class="btn btn-primary btn-full">Cerca Percorso</button>
+                </div>
+
+                <!-- Blocco Filtri POI (Futuro) -->
+                <div class="sidebar-block poi-block">
+                    <h3>Punti di Interesse (POI)</h3>
+                    <p style="font-size: 0.85rem; color: var(--color-asphalt-medium); margin-bottom: 1rem;">
+                        Seleziona cosa mostrare lungo il tragitto:
+                    </p>
+                    <div class="poi-filters">
+                        <label><input type="checkbox" value="gas"> ⛽ Benzinai</label>
+                        <label><input type="checkbox" value="food"> 🍔 Ristorazione</label>
+                        <label><input type="checkbox" value="mechanic"> 🔧 Officine</label>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- COLONNA DESTRA: Mappa (occuperà lo spazio rimanente) -->
+            <div class="dashboard-map-wrapper">
+                <div id="map-container" class="map-container">
+                    <!-- Qui verrà inizializzata la mappa di Google -->
+                    <p style="text-align: center; color: var(--color-asphalt-medium); padding-top: 20%;">Caricamento mappa in corso...</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGA 2: Card Riassuntive dei percorsi calcolati -->
+        <section class="dashboard-bottom-section">
+            <div class="section-title-left">
+                <h2>Opzioni di percorso</h2>
+                <p>Seleziona l'itinerario migliore in base alla qualità del manto stradale.</p>
+            </div>
+            
+            <!-- Il contenitore che verrà riempito da JavaScript (simile a favorites-grid) -->
+            <div id="route-results-grid" class="favorites-grid">
+                <!-- Le card verranno iniettate qui -->
+                <p style="color: var(--color-asphalt-medium);">Inserisci partenza e destinazione per visualizzare le rotte disponibili.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="main-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 RoadQualityAI — Progetto di Classificazione & Routing Stradale</p>
+            <ul class="footer-links">
+                <li><a href="index.html">Home</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <!-- Qui caricherai le API di Google (sostituendo YOUR_API_KEY) e il tuo JS -->
+    <!-- <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places"></script> -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB5nZ1NHLLaJ3fy5YZMymoJAkEjwYCUx_4&libraries=places&callback=initMap&loading=async" async defer></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

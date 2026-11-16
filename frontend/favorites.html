@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I Miei Preferiti - RoadQualityAI</title>
+    
+    <!-- Carica PRIMA gli stili globali (navbar, variabili, bottoni) -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Carica DOPO gli stili specifici di questa pagina -->
+    <link rel="stylesheet" href="css/favorites.css">
+</head>
+<body class="favorites-page">
+
+    <header class="main-header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <span class="logo-icon">blabla</span>
+                <span class="logo-text">RoadQuality<strong>AI</strong></span>
+            </div>
+            
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="favorites.html" class="active">Percorsi Salvati</a></li>
+            </ul>
+
+            <div class="nav-auth">
+                <a href="index.html" class="btn btn-outline">Esci</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Contenuto principale -->
+    <main class="favorites-main">
+        <div class="favorites-header">
+            <h1>I tuoi percorsi preferiti</h1>
+            
+            <!-- Opzionale: filtri o ricerca -->
+            <div class="favorites-actions">
+                <input type="text" id="search-favs" placeholder="Cerca percorso...">
+                <select id="sort-favs">
+                    <option value="date-desc">Più recenti</option>
+                    <option value="distance-asc">Distanza (minore)</option>
+                    <option value="score-desc">Qualità asfalto (migliore)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Il contenitore che verrà riempito da JavaScript -->
+        <div id="favorites-grid" class="favorites-grid">
+            
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 RoadQualityAI — Progetto di Classificazione & Routing Stradale</p>
+            <ul class="footer-links">
+                <li><a href="dashboard.html">Mappa</a></li>
+                <li><a href="index.html">Pagina Iniziale</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <!-- Script che genererà le card -->
+    <script src="js/favorites.js"></script>
+</body>
+</html>
