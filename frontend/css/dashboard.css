@@ -73,6 +73,15 @@
     margin-top: 0.5rem;
 }
 
+.search-block{
+    background-image:
+        linear-gradient(rgba(108, 115, 136, 0.6), rgba(127, 132, 143, 0.7)), 
+        url('../assets/images/search_bars_compass_image_background.jpg');
+    background-size: contain;
+    background-position: center;
+    background-attachment: local;
+}
+
 /* --- Filtri POI --- */
 .poi-filters {
     display: flex;

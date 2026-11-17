@@ -5,6 +5,15 @@ const NORTHERN_ITALY_BOUNDS = {
     east: 14.1,
 }
 
+const CENTER_COORDINATES_NORTHERN_ITALY = {
+    lat: 45.15,
+    lng: 10.79
+}
+
+let map;
+let markerPartenza;
+let markerDestinazione;
+
 document.getElementById('btn-my-location').addEventListener('click', () => {
     const startInput = document.getElementById('route-start');
     
@@ -16,7 +25,6 @@ document.getElementById('btn-my-location').addEventListener('click', () => {
 
     startInput.value = "Ricerca posizione in corso...";
 
-    // 2. Chiedi la posizione all'utente
     navigator.geolocation.getCurrentPosition(
         (position) => {
             const lat = position.coords.latitude;
@@ -44,9 +52,14 @@ document.getElementById('btn-my-location').addEventListener('click', () => {
 });
 
 function initMap() {
-    
-    const inputPartenza = document.getElementById('route-start');
-    const inputDestinazione = document.getElementById('route-end');
+    const elemMapContainer = document.getElementById("map-container");
+    const elemInputPartenza = document.getElementById('route-start');
+    const elemInputDestinazione = document.getElementById('route-end');
+
+    map = new google.maps.Map(mapDiv=elemMapContainer, {
+        center: CENTER_COORDINATES_NORTHERN_ITALY,
+        zoom: 7
+    });
 
     const opzioniRicerca = {
         // Limita i risultati all'Italia
@@ -57,8 +70,28 @@ function initMap() {
         strictBounds: true,
     };
     
-    const autocompletePartenza = new google.maps.places.Autocomplete(inputPartenza, opzioniRicerca);
-    const autocompleteDestinazione = new google.maps.places.Autocomplete(inputDestinazione, opzioniRicerca);
+    const autocompletePartenza = new google.maps.places.Autocomplete(elemInputPartenza, opzioniRicerca);
+    const autocompleteDestinazione = new google.maps.places.Autocomplete(elemInputDestinazione, opzioniRicerca);
+
+    elemInputPartenza.addEventListener("input", () => {
+        if (elemInputPartenza.value === "") {
+            if (markerPartenza) {
+                markerPartenza.setMap(null);
+                markerPartenza = null;
+                map.setZoom(7);
+            }
+        }
+    });
+
+    elemInputDestinazione.addEventListener("input", () => {
+        if (elemInputDestinazione.value === "") {
+            if (markerDestinazione) {
+                markerDestinazione.setMap(null);
+                markerDestinazione = null;
+                map.setZoom(7);
+            }
+        }
+    });
     
     autocompletePartenza.addListener("place_changed", () => {
         
@@ -66,8 +99,23 @@ function initMap() {
 
         if (!place.geometry || !place.geometry.location) {
             console.log("Nessuna coordinata trovata per questo input");
+            if(markerPartenza){
+                markerPartenza.setMap(null);
+                markerPartenza = null;
+            }
             return;
         }
+
+        if(markerPartenza){
+            markerPartenza.setMap(null);
+        }
+
+        markerPartenza = new google.maps.Marker({
+            map: map, 
+            position: place.geometry.location
+        }); 
+        map.panTo(place.geometry.location);
+        map.setZoom(9);
 
         console.log("Latitudine Partenza:", place.geometry.location.lat());
         console.log("Longitudine Partenza:", place.geometry.location.lng());
@@ -79,8 +127,23 @@ function initMap() {
 
         if (!place.geometry || !place.geometry.location) {
             console.log("Nessuna coordinata trovata per questo input.");
+            if(markerDestinazione){
+                markerDestinazione.setMap(null);
+                markerDestinazione = null;
+            }
             return;
         }
+
+        if(markerDestinazione){
+            markerDestinazione.setMap(null);
+        }
+
+        markerDestinazione = new google.maps.Marker({
+            map: map, 
+            position: place.geometry.location
+        });
+        map.panTo(place.geometry.location);
+        map.setZoom(9);
 
         console.log("Latitudine Partenza:", place.geometry.location.lat());
         console.log("Longitudine Partenza:", place.geometry.location.lng());
