@@ -11,4 +11,5 @@ pgdata/
 .__pycache__
 dumped_projects/
 .pytest_cache
-jsconfig.jsonnode_modules/
+jsconfig.json
+node_modules/
