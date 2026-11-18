@@ -75,7 +75,7 @@
 
 .search-block{
     background-image:
-        linear-gradient(rgba(108, 115, 136, 0.6), rgba(127, 132, 143, 0.7)), 
+        linear-gradient(rgba(149, 154, 168, 0.6), rgba(170, 175, 185, 0.7)), 
         url('../assets/images/search_bars_compass_image_background.jpg');
     background-size: contain;
     background-position: center;
@@ -209,7 +209,7 @@
 }
 
 .input-group label {
-    font-size: 0.9rem;
+    font-size: 1.2rem;
     font-weight: 600;
     color: var(--color-asphalt-dark);
     text-transform: uppercase;
@@ -263,4 +263,103 @@
 
 .location-btn:hover {
     transform: scale(1.15);
+}
+
+/* ==========================================================================
+   ICONE SVG - RICERCA PERCORSO
+   ========================================================================== */
+
+/* Allineamento Titolo Sezione */
+.section-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem; /* Sostituisce il margin-bottom del vecchio <h2> */
+}
+
+/* Rimuove il margine base dall'h2 visto che ora lo gestisce il wrapper */
+.section-title-wrapper h2 {
+    margin: 0; 
+}
+
+.icon-title {
+    display: flex; 
+}
+
+.icon-title svg {
+    width: 27px;
+    height: 27px;
+    fill: var(--color-asphalt-dark, #333); 
+}
+
+/* Allineamento Etichette (Partenza/Destinazione) */
+.label-with-icon {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.icon-input {
+    display: flex;
+}
+
+.icon-input svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--color-asphalt-medium, #666);
+}
+
+/* Bottone Posizione con SVG */
+.location-btn {
+    display: flex; 
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0.2rem;
+}
+
+.location-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: var(--color-asphalt-medium, #666);
+    transition: fill 0.2s ease, transform 0.2s ease;
+}
+
+.location-btn:hover svg {
+    fill: var(--color-primary-blue, #2563eb);
+    transform: scale(1.1);
+}
+
+/* ==========================================================================
+   WRAPPER BOTTONE E ICONA SVG
+   ========================================================================== */
+
+.search-path-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center; /* Mantiene gli elementi centrati */
+    gap: 0.75rem; /* Spazio tra l'icona e il bottone */
+    margin-top: 1.5rem; /* Spazio superiore dal resto del form */
+}
+
+/* Controllo dimensioni e colore dell'SVG */
+.search-path-wrapper svg {
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0; /* Impedisce che l'icona si rimpicciolisca se il bottone prende spazio */
+    color: var(--color-asphalt-dark, #333); /* Il "currentColor" dell'SVG leggerà questa variabile */
+}
+
+/* Se vuoi che l'icona cambi colore quando passi sopra al pulsante */
+.search-path-wrapper:hover svg {
+    color: var(--color-primary-blue, #2563eb);
+    transition: color 0.3s ease;
+}
+
+/* Aggiustamento per il tuo bottone full-width */
+.search-path-wrapper .btn-full {
+    margin: 0; /* Rimuove eventuali margini di default che romperebbero l'allineamento flex */
+    flex-grow: 1; /* Fa espandere il bottone per riempire lo spazio rimanente */
 }
