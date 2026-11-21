@@ -3,13 +3,6 @@ from typing import Optional, List, Dict
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.segment import ClassifiedSegmentResponse
 
-# input per richiedere il calcolo di una rotta (es. da coordinate GPS)
-class RouteRequest(BaseModel):
-    start_lat: float
-    start_lon: float
-    end_lat: float
-    end_lon: float
-
 # input per salvare una rotta nei preferiti
 class RouteSaveRequest(BaseModel):
     title: str

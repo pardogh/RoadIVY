@@ -363,3 +363,111 @@
     margin: 0; /* Rimuove eventuali margini di default che romperebbero l'allineamento flex */
     flex-grow: 1; /* Fa espandere il bottone per riempire lo spazio rimanente */
 }
+
+
+/* ==========================================================================
+   DESIGN SINGOLA CARD
+   ========================================================================== */
+.route-card {
+    background: #ffffff;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.route-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Contenitore dell'immagine mappa statica */
+.card-image-wrapper {
+    height: 160px;
+    width: 100%;
+    background-color: var(--color-asphalt-light); /* Fallback grigio se l'img non carica */
+    position: relative;
+}
+
+.route-minimap {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Ritaglia l'immagine senza deformarla */
+}
+
+/* Pulsantino a forma di cuore / preferito sopra l'immagine */
+.heart-btn {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: rgba(255, 255, 255, 0.9);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    color: #ef4444; /* Rosso */
+    transition: transform 0.2s ease;
+}
+
+.heart-btn:hover {
+    transform: scale(1.1);
+}
+
+/* Contenuto testuale della card */
+.card-content {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1; /* Spinge il pulsante in basso se il testo è corto */
+}
+
+.card-content h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+    color: var(--color-asphalt-dark);
+    /* Tronca il titolo con i puntini se è troppo lungo */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.route-stats {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.85rem;
+    color: var(--color-asphalt-medium);
+    margin-bottom: 1.25rem;
+}
+
+.route-stats span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Pulsante di azione della card */
+.btn-view-route {
+    margin-top: auto; /* Mantiene il bottone sempre in fondo */
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--color-primary-blue);
+    color: var(--color-primary-blue);
+    padding: 0.6rem;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.btn-view-route:hover {
+    background: var(--color-primary-blue);
+    color: #ffffff;
+}

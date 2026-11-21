@@ -16,7 +16,8 @@ def map_summary_to_response(summary: RouteSummary) -> RouteSummaryResponse:
                     confidence=class_seg.confidence,
                     source=class_seg.source,
                     issues=class_seg.issues or [],
-                    length_m=val_seg.length
+                    length_m=val_seg.length,
+                    way_id=class_seg.segment.way_id
                 )
             )
 

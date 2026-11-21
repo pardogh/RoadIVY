@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional
-from pydantic import field
+from dataclasses import field
 
 Coord = tuple[float, float]
 SegmentTuple = tuple["ValhallaSegment",Optional["ClassifiedSegment"]]

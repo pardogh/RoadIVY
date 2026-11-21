@@ -10,5 +10,6 @@ class ClassifiedSegmentResponse(BaseModel):
     confidence: float
     source: str
     issues: List[str]
+    length_m: int
 
     model_config = ConfigDict(from_attributes=True)
