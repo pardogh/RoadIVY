@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, List, Dict
 from pydantic import BaseModel, ConfigDict, Field
-from app.schemas.segment import ClassifiedSegmentResponse
+from app.schemas.segment import ClassifiedSegmentResponse, BasicSegmentResponse, CoordSchema
 
 # input per salvare una rotta nei preferiti
 class RouteSaveRequest(BaseModel):
@@ -24,14 +24,6 @@ class SavedRouteResponse(BaseModel):
     polyline: str
     quality_score: Optional[float]
     created_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class CoordSchema(BaseModel):
-    """Rappresentazione geografica di un punto."""
-    lat: float = Field(..., description="Latitudine in gradi decimali", example=45.4642)
-    lng: float = Field(..., description="Longitudine in gradi decimali", example=9.1900)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -82,3 +74,23 @@ class RouteSummaryResponse(BaseModel):
     )
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class RouteClassifyRequest(BaseModel):
+    """Payload di richiesta per la classificazione iniziale di 2/3 percorsi google"""
+    polyline: str = Field(..., description="Polyline codificata dell'intero percorso")
+    distance_m: Optional[float] = Field(default=None, description="Distanza totale stimata in metri")
+    duration_s: Optional[float] = Field(default=None, description="Durata totale stimata in secondi")
+
+
+class RouteClassificationResponse(BaseModel):
+    route_id: str = Field(..., description="Identificatore univoco del percoro")
+    classified_segments: List[BasicSegmentResponse] = Field(
+        ..., description="Lista dettagliata di tutti i segmenti che compongono la rotta"
+    )
+    distance_by_road_type: Dict[str, float] = Field(
+        ..., description="Ripartizione della distanza in metri per tipologia stradale"
+    )
+    distance_by_non_classified_segments: float = Field(
+        ..., description="Distanza totale in metri dei segmenti non classificati(da valhalla)"
+    )

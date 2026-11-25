@@ -1,5 +1,12 @@
-from typing import List
-from pydantic import BaseModel, ConfigDict
+from typing import List, Optional
+from pydantic import BaseModel, ConfigDict, Field
+
+class CoordSchema(BaseModel):
+    """Rappresentazione geografica di un punto."""
+    lat: float = Field(..., description="Latitudine in gradi decimali", example=45.4642)
+    lng: float = Field(..., description="Longitudine in gradi decimali", example=9.1900)
+
+    model_config = ConfigDict(from_attributes=True)
 
 class ClassifiedSegmentResponse(BaseModel):
     segment_key: str
@@ -10,6 +17,12 @@ class ClassifiedSegmentResponse(BaseModel):
     confidence: float
     source: str
     issues: List[str]
-    length_m: int
+    length_m: float
 
     model_config = ConfigDict(from_attributes=True)
+
+class BasicSegmentResponse(BaseModel):
+    segment_key: str
+    road_type: Optional[str] = None
+    length_m: float
+    coords: List[CoordSchema]

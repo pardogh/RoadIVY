@@ -16,7 +16,7 @@ def save_classified_segments(session: Session, classifiedSegments: list[Classifi
         new_db_segment = ClassifiedSegmentModel(
             segment_key = val_seg.segment_key,
             way_id = val_seg.way_id,
-            geom = WKTElement(wkt_coords, srid=4326),
+            geom = WKTElement(f"LINESTRING({wkt_coords})", srid=4326),
             road_type = class_seg.road_type,
             surface_type = class_seg.surface_type,
             confidence = class_seg.confidence,

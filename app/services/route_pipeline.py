@@ -13,10 +13,9 @@ from app.utils.geometry import (
 )
 from app.db.repository import get_cached_segments, save_classified_segments
 from app.db.schema import ClassifiedSegmentModel
-from app.services.road_evaluator import evaluate_chunk
+from app.services.chunk_evaluator import evaluate_chunk
 
 CRITICAL_DB_MISS_THRESHOLD = 0.25
-
 
 def is_segment_expired(db_seg: ClassifiedSegmentModel) -> bool:
     if not db_seg or not db_seg.updated_at:

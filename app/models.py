@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import Optional
 from dataclasses import field
 
+from app.db.schema import ClassifiedSegmentModel
+
 Coord = tuple[float, float]
 SegmentTuple = tuple["ValhallaSegment",Optional["ClassifiedSegment"]]
 
@@ -55,3 +57,8 @@ class SegmentsChunk:
     avg_score: float 
     segments: list[ClassifiedSegment]
 
+@dataclass 
+class CachedRouteData:
+    pairs: list[SegmentTuple]
+    cache_dict: dict[str,ClassifiedSegmentModel]
+    route: GoogleMapsRoute

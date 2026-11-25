@@ -2,6 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import dashboard
 
+from app.db.session import engine, Base 
+
+Base.metadata.create_all(bind=engine)
+
 app = FastAPI(title="RoadQualityAI API")
 
 # Fondamentale finché servite il frontend da un'altra porta (es. Live Server :5500)
