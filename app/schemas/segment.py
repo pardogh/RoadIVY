@@ -18,6 +18,7 @@ class ClassifiedSegmentResponse(BaseModel):
     source: str
     issues: List[str]
     length_m: float
+    coords: List[CoordSchema]
 
     model_config = ConfigDict(from_attributes=True)
 

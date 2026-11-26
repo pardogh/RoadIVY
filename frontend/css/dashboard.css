@@ -158,9 +158,30 @@
 
 /* REPLICA DELLA GRIGLIA PREFERITI (Nel caso non venga caricato favorites.css) */
 .favorites-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
     gap: 1.5rem;
+    width: 100%;
+}
+
+/* Mantiene il messaggio iniziale allineato correttamente a tutta larghezza */
+.favorites-grid > p {
+    width: 100%;
+}
+
+.favorites-grid .route-card {
+    flex: 1 1 320px;
+    max-width: 400px;
+    min-width: 290px;
+}
+
+@media (max-width: 480px) {
+    .favorites-grid .route-card {
+        min-width: 100%;
+        max-width: 100%;
+    }
 }
 
 /* ==========================================================================
@@ -222,7 +243,7 @@
     font-size: 1rem;
     color: var(--color-asphalt-dark);
     /* Uno sfondo leggermente grigio fa risaltare l'input rispetto al bianco della card */
-    background-color: var(--color-asphalt-light, #f8fafc); 
+    background-color: rgb(207, 215, 216);
     border: 1px solid rgba(226, 232, 240, 1);
     border-radius: var(--radius-md, 8px);
     transition: all 0.2s ease-in-out;
@@ -237,7 +258,7 @@
 }
 
 .input-group input::placeholder {
-    color: var(--color-asphalt-medium, #94a3b8);
+    color: var(--color-asphalt-medium, #c9d9ee);
 }
 
 .input-with-icon {
@@ -453,21 +474,475 @@
     gap: 0.25rem;
 }
 
-/* Pulsante di azione della card */
-.btn-view-route {
-    margin-top: auto; /* Mantiene il bottone sempre in fondo */
+.card-actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+/* Pulsanti di azione della card */
+.btn-view-route,
+.btn-gotogmaps {
     width: 100%;
     background: transparent;
-    border: 1px solid var(--color-primary-blue);
-    color: var(--color-primary-blue);
     padding: 0.6rem;
     border-radius: var(--radius-sm);
     font-weight: 600;
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition: var(--transition-fast, all 0.2s ease);
+}
+
+.btn-view-route {
+    border: 1px solid var(--color-primary-blue, #2563eb);
+    color: var(--color-primary-blue, #2563eb);
+}
+
+.btn-view-route:hover {
+    background: var(--color-primary-blue, #2563eb);
+    color: #ffffff;
+}
+
+.btn-gotogmaps {
+    border: 1px solid var(--color-primary-green, #16a34a);
+    color: var(--color-primary-green, #16a34a);
+}
+
+.btn-gotogmaps:hover {
+    background: var(--color-primary-green, #16a34a);
+    color: #ffffff;
 }
 
 .btn-view-route:hover {
     background: var(--color-primary-blue);
     color: #ffffff;
+}
+
+/* ==========================================================================
+   DATI ANALISI E CLASSIFICAZIONE NELLA CARD
+   ========================================================================== */
+/* ==========================================================================
+   DATI ANALISI E CLASSIFICAZIONE NELLA CARD
+   ========================================================================== */
+.card-placeholder-map {
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-asphalt-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-asphalt-dark);
+}
+
+.route-quality-box {
+    margin-bottom: 1.15rem;
+    padding: 0.9rem 1rem;
+    background: var(--color-road-bg, #f8fafc);
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--color-asphalt-light, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.quality-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.quality-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-asphalt-dark);
+}
+
+.quality-badge {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+}
+
+.quality-status {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--color-asphalt-medium, #64748b);
+}
+
+/* Metriche extra (Copertura e Tratti critici) */
+.quality-extra-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.metric-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.metric-value {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-item.is-critical {
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.metric-item.is-critical .metric-value {
+    color: #b91c1c;
+}
+
+.metric-item.is-ok .metric-value {
+    color: #15803d;
+}
+
+/* Sottosezioni Tipologia Stradale e Superficie */
+.data-subsection {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.data-subsection-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+}
+
+/* Lista strutturata per tipologia stradale */
+.road-breakdown-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.road-breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0.55rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.82rem;
+}
+
+.road-label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #334155;
+    font-weight: 500;
+    min-width: 0;
+}
+
+.road-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-primary-blue, #2563eb);
+    flex-shrink: 0;
+}
+
+.road-value {
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.road-percent {
+    font-weight: 400;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-left: 0.2rem;
+}
+
+/* Stile dedicato ai tratti non classificati */
+.road-breakdown-item.is-unclassified {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.road-breakdown-item.is-unclassified .road-dot {
+    background-color: #d97706;
+}
+
+.road-breakdown-item.is-unclassified .road-label,
+.road-breakdown-item.is-unclassified .road-value {
+    color: #92400e;
+}
+
+/* Pillole per tipo di superficie (dopo evaluate-surface) */
+.surface-pills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.surface-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.76rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background-color: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    font-weight: 500;
+}
+
+.surface-pill strong {
+    font-variant-numeric: tabular-nums;
+}
+/* ==========================================================================
+   NOTIFICHE TOAST (NON BLOCCANTI)
+   ========================================================================== */
+.toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    pointer-events: none;
+}
+
+.toast {
+    min-width: 280px;
+    max-width: 380px;
+    padding: 0.9rem 1.15rem;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast--info    { background-color: #2563eb; }
+.toast--success { background-color: #16a34a; }
+.toast--error   { background-color: #dc2626; }
+
+/* ==========================================================================
+   CONTROLLI VISTA MAPPA E LEGENDA DINAMICA
+   ========================================================================== */
+.map-view-controls {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 4px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+    border: 1px solid #e2e8f0;
+    gap: 4px;
+}
+
+.map-toggle-btn {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.map-toggle-btn:hover:not(:disabled) {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.map-toggle-btn.active {
+    background-color: var(--color-primary-blue, #2563eb);
+    color: #ffffff;
+}
+
+.map-toggle-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Legenda in basso a sinistra (sopra il logo Google) */
+.map-legend {
+    position: absolute;
+    bottom: 28px;
+    left: 12px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(4px);
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+    border: 1px solid #e2e8f0;
+    min-width: 170px;
+}
+
+.map-legend-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.map-legend-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.map-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.legend-color-swatch {
+    width: 16px;
+    height: 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* Evidenziazione card del percorso attivo e sfocatura delle alternative */
+.route-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease, border-color 0.25s ease;
+}
+
+.route-card.is-selected {
+    border: 2.5px solid #1e3a8a;
+    box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.14), 0 14px 24px -6px rgba(15, 23, 42, 0.22);
+    transform: translateY(-4px);
+    opacity: 1;
+    filter: none;
+    position: relative;
+    z-index: 2;
+}
+
+.route-card.is-dimmed {
+    opacity: 0.58;
+    filter: blur(1.2px) saturate(0.75);
+    transform: scale(0.985);
+}
+
+.route-card.is-dimmed:hover {
+    opacity: 0.92;
+    filter: none;
+    transform: translateY(-2px);
+}
+
+/* Colori coordinati tra pallini card e linee mappa (OsmRulesClassifier) */
+.road-type-highway .road-dot    { background-color: #7c3aed; }
+.road-type-extraurban .road-dot { background-color: #2563eb; }
+.road-type-urban .road-dot      { background-color: #0d9488; }
+.road-type-rural .road-dot      { background-color: #d97706; }
+
+@media (max-width: 600px) {
+    .map-view-controls {
+        top: 56px;
+    }
+    .map-legend {
+        bottom: 24px;
+        left: 8px;
+        padding: 0.6rem 0.75rem;
+    }
+}
+
+/* ==========================================================================
+   PULSANTE PULIZIA CAMPI PARTENZA / DESTINAZIONE
+   ========================================================================== */
+.btn-clear-inputs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid #cbd5e1;
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #475569;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-clear-inputs[hidden] {
+    display: none;
+}
+
+.search-path-wrapper .btn-clear-inputs svg,
+.search-path-wrapper:hover .btn-clear-inputs svg {
+    width: 18px;
+    height: 18px;
+    color: inherit;
+    fill: currentColor;
+}
+
+.btn-clear-inputs:hover {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    color: #dc2626;
+    transform: translateY(-1px);
+}
+
+.search-path-wrapper .btn-clear-inputs:hover svg {
+    color: #dc2626;
 }

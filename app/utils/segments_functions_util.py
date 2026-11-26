@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from app.db.schema import ClassifiedSegmentModel
 
@@ -7,7 +7,7 @@ from app.models import SegmentTuple
 def is_segment_expired(db_seg: ClassifiedSegmentModel) -> bool:
     if not db_seg or not db_seg.updated_at:
         return True
-    return db_seg.updated_at < (datetime.now() - relativedelta(months=6))
+    return db_seg.updated_at < (datetime.now(timezone.utc) - relativedelta(months=6))
 
 def get_meters_by_road_type(pairs: list[SegmentTuple]) -> dict:
     meters_by_road_type = {}    

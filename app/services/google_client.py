@@ -10,8 +10,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 ROUTES_URL="https://routes.googleapis.com/directions/v2:computeRoutes"
-STREETVIEW_URL="https://maps.googleapis.com/maps/api/streetview/"
-API_KEY=getenv("GOOGLE_API_KEY")
+STREETVIEW_URL="https://maps.googleapis.com/maps/api/streetview"
+API_KEY=getenv("GOOGLE_MAPS_API_KEY")
 
 STREETVIEW_IMAGE_FOUND = True 
 STREETVIEW_IMAGE_NOT_FOUND = False
@@ -93,8 +93,9 @@ def check_streetview_availability(coordinates: Coord) -> bool:
         info(f"No streetview coverage for coordinate {coordinates}")
         return STREETVIEW_IMAGE_NOT_FOUND
     elif api_status == "REQUEST_DENIED" or api_status == "OVER_QUERY_LIMIT":
-        error("HTTP error")
-        raise GoogleApiError("HTTP error")
+        err_msg = response_json.get("error_message", "No details provided")
+        error(f"Google Street View API error: {api_status} - {err_msg}")
+        raise GoogleApiError(f"{api_status}: {err_msg}")
     else:
         return STREETVIEW_IMAGE_NOT_FOUND
         

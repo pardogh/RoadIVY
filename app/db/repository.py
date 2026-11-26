@@ -11,7 +11,7 @@ def save_classified_segments(session: Session, classifiedSegments: list[Classifi
     for class_seg in classifiedSegments:
         val_seg = class_seg.segment
 
-        wkt_coords = ", ".join([f"{coord.lon} {coord.lat}" for coord in val_seg.coords])
+        wkt_coords = ", ".join([f"{lon} {lat}" for lat, lon in val_seg.coords])
 
         new_db_segment = ClassifiedSegmentModel(
             segment_key = val_seg.segment_key,

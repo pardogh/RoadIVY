@@ -15,10 +15,11 @@ def map_summary_to_routeSummaryResponse(summary: RouteSummary) -> RouteSummaryRe
                     surface_type=class_seg.surface_type,
                     condition_score=class_seg.condition_score,
                     confidence=class_seg.confidence,
-                    source=class_seg.source,
+                    source=class_seg.source, 
                     issues=class_seg.issues or [],
                     length_m=val_seg.length,
-                    way_id=class_seg.segment.way_id
+                    way_id=class_seg.segment.way_id,
+                    coords=[CoordSchema(lat=lat, lng=lng) for lat, lng in val_seg.coords]
                 )
             )
 
