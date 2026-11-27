@@ -61,7 +61,7 @@ let evaluatedRoutesData = [];
 // Stato selezione e modalità mappa
 let selectedRouteIndex = null;
 let evaluatingRouteIndex = null;
-let currentMapViewMode = "quality"; // "road_type" | "quality"
+let currentMapViewMode = "basic"; // "basic" | "road_type" | "quality"
 
 const elemRouteResultsGrid = document.getElementById("route-results-grid");
 const elemMapViewControls = document.getElementById("map-view-controls");
@@ -70,6 +70,7 @@ const elemBtnViewQuality = document.getElementById("btn-view-quality");
 const elemMapLegend = document.getElementById("map-legend");
 const elemMapLegendTitle = document.getElementById("map-legend-title");
 const elemMapLegendList = document.getElementById("map-legend-list");
+const elemBtnShowAllRoutes = document.getElementById("btn-show-all-routes");
 const elemBtnClearInputs = document.getElementById("btn-clear-inputs");
 
 let selectedPlacePartenza = null;
@@ -134,6 +135,13 @@ function getSegmentColor(score) {
         default:
             return "#808080";
     }
+}
+
+function getBasicRouteColor(routeIndex) {
+    if (!Number.isInteger(routeIndex) || routeIndex < 0) {
+        return BASIC_ROUTES_COLOR[0];
+    }
+    return BASIC_ROUTES_COLOR[routeIndex % BASIC_ROUTES_COLOR.length];
 }
 
 function getRoadTypeColor(roadType) {
@@ -232,7 +240,25 @@ function updateMapLegend(mode) {
     let title = "";
     let items = [];
 
-    if (mode === "road_type") {
+    if (mode === "basic") {
+        const hasSingleSelection =
+            selectedRouteIndex !== null && Boolean(savedGoogleRoutes[selectedRouteIndex]);
+        title = hasSingleSelection ? "Percorso Base" : "Percorsi Base";
+
+        if (hasSingleSelection) {
+            items = [
+                {
+                    color: getBasicRouteColor(selectedRouteIndex),
+                    label: `Opzione ${selectedRouteIndex + 1}`
+                }
+            ];
+        } else {
+            items = savedGoogleRoutes.map((_, index) => ({
+                color: getBasicRouteColor(index),
+                label: `Opzione ${index + 1}`
+            }));
+        }
+    } else if (mode === "road_type") {
         title = "Tipologia Strada";
         items = [
             { color: ROAD_TYPE_COLORS.highway, label: ROAD_TYPE_LABELS.highway },
@@ -251,6 +277,12 @@ function updateMapLegend(mode) {
         ];
     }
 
+    if (items.length === 0) {
+        elemMapLegend.style.display = "none";
+        if (elemBtnShowAllRoutes) elemBtnShowAllRoutes.style.display = "none";
+        return;
+    }
+
     elemMapLegendTitle.textContent = title;
     elemMapLegendList.innerHTML = items
         .map(
@@ -263,15 +295,19 @@ function updateMapLegend(mode) {
         )
         .join("");
 
+    if (elemBtnShowAllRoutes) {
+        const canShowAll = selectedRouteIndex !== null && savedGoogleRoutes.length > 1;
+        elemBtnShowAllRoutes.style.display = canShowAll ? "block" : "none";
+    }
+
     elemMapLegend.style.display = "block";
 }
 
 function updateMapControlsState() {
     if (!elemMapViewControls) return;
 
-    if (selectedRouteIndex === null) {
+    if (selectedRouteIndex === null || currentMapViewMode === "basic") {
         elemMapViewControls.style.display = "none";
-        if (elemMapLegend) elemMapLegend.style.display = "none";
         return;
     }
 
@@ -298,6 +334,7 @@ function hideMapOverlays() {
     evaluatingRouteIndex = null;
     if (elemMapViewControls) elemMapViewControls.style.display = "none";
     if (elemMapLegend) elemMapLegend.style.display = "none";
+    if (elemBtnShowAllRoutes) elemBtnShowAllRoutes.style.display = "none";
     highlightSelectedCard(null);
 }
 
@@ -376,7 +413,7 @@ function drawBasicRoute(route, routeIndex) {
 
     const poly = new google.maps.Polyline({
         path: coordinates,
-        strokeColor: BASIC_ROUTES_COLOR[routeIndex],
+        strokeColor: getBasicRouteColor(routeIndex),
         strokeWeight: 4,
         strokeOpacity: 0.85
     });
@@ -387,6 +424,37 @@ function drawBasicRoute(route, routeIndex) {
 
     poly.setMap(map);
     basicPolylines.push(poly);
+}
+
+function showAllBasicRoutes() {
+    if (!savedGoogleRoutes || savedGoogleRoutes.length === 0) return;
+
+    clearMap();
+    selectedRouteIndex = null;
+    currentMapViewMode = "basic";
+
+    savedGoogleRoutes.forEach((route, index) => {
+        drawBasicRoute(route, index);
+    });
+
+    highlightSelectedCard(null);
+    updateMapControlsState();
+    updateMapLegend("basic");
+}
+
+function showSingleBasicRoute(routeIndex) {
+    const googleRoute = savedGoogleRoutes[routeIndex];
+    if (!googleRoute) return;
+
+    clearMap();
+    selectedRouteIndex = routeIndex;
+    currentMapViewMode = "basic";
+
+    drawBasicRoute(googleRoute, routeIndex);
+
+    highlightSelectedCard(routeIndex);
+    updateMapControlsState();
+    updateMapLegend("basic");
 }
 
 
@@ -420,9 +488,10 @@ function renderRoutesCards(routes) {
         const distanceKms = formatDistance(route.distanceMeters);
         const durationStr = formatDuration(route.duration);
         const via = "Opzione " + (index + 1);
+        const routeColor = getBasicRouteColor(index);
 
         const htmlCard = `
-        <article class="route-card" data-route-index="${index}">
+        <article class="route-card" data-route-index="${index}" style="--route-color: ${routeColor};">
             <div class="card-image-wrapper">
                 <div class="card-placeholder-map">
                     <svg fill="currentColor" viewBox="0 0 24 24" width="48" height="48">
@@ -607,6 +676,17 @@ function updateCardWithEvaluation(index, summaryData) {
 //          FUNZIONI DI FETCH E FLUSSO
 // =========================================
 
+function handleBasicCardSelection(routeIndex) {
+    if (!savedGoogleRoutes[routeIndex]) return;
+
+    if (currentMapViewMode === "basic" && selectedRouteIndex === routeIndex) {
+        showAllBasicRoutes();
+        return;
+    }
+
+    showSingleBasicRoute(routeIndex);
+}
+
 async function handleRouteSelection(routeIndex) {
     const classifiedData = classifiedRoutesData[routeIndex];
     const googleRoute = savedGoogleRoutes[routeIndex];
@@ -621,7 +701,8 @@ async function handleRouteSelection(routeIndex) {
 
     // Se il percorso è già stato valutato, mostra subito la vista attiva senza rifare la fetch
     if (evaluatedRoutesData[routeIndex]) {
-        setMapViewMode(currentMapViewMode || "quality");
+        const targetMode = currentMapViewMode === "road_type" ? "road_type" : "quality";
+        setMapViewMode(targetMode);
         return;
     }
 
@@ -671,16 +752,15 @@ async function calculateRoute(placePartenza, placeDestinazione) {
 
         clearMap();
         hideMapOverlays();
+        savedGoogleRoutes = [];
         classifiedRoutesData = [];
         evaluatedRoutesData = [];
-        currentMapViewMode = "quality";
+        currentMapViewMode = "basic";
 
         if (data.routes && data.routes.length > 0) {
             savedGoogleRoutes = data.routes;
             renderRoutesCards(savedGoogleRoutes);
-            savedGoogleRoutes.forEach((route, index) => {
-                drawBasicRoute(route, index);
-            });
+            showAllBasicRoutes();
             await classifyRoutesBatch(savedGoogleRoutes);
         }
     } catch (error) {
@@ -770,7 +850,7 @@ async function evaluateRouteSurface(routeIndex) {
         updateCardWithEvaluation(routeIndex, summaryData);
 
         // Passa alla visualizzazione qualità asfalto solo se l'utente sta ancora guardando questo percorso
-        if (selectedRouteIndex === routeIndex) {
+        if (selectedRouteIndex === routeIndex && currentMapViewMode !== "basic") {
             setMapViewMode("quality");
         }
 
@@ -830,7 +910,7 @@ function resetDashboardState() {
     evaluatedRoutesData = [];
     selectedPlacePartenza = null;
     selectedPlaceDestinazione = null;
-    currentMapViewMode = "quality";
+    currentMapViewMode = "basic";
 
     if (map) {
         map.setCenter(CENTER_COORDINATES_NORTHERN_ITALY);
@@ -943,7 +1023,15 @@ if (elemRouteResultsGrid) {
             return;
         }
 
-        
+        if (window.getSelection && window.getSelection().toString().trim().length > 0) {
+            return;
+        }
+
+        const routeCard = event.target.closest(".route-card");
+        if (routeCard) {
+            const index = Number(routeCard.dataset.routeIndex);
+            handleBasicCardSelection(index);
+        }
     });
 }
 
@@ -954,6 +1042,12 @@ if (elemMapViewControls) {
 
         const mode = toggleBtn.dataset.viewMode;
         setMapViewMode(mode);
+    });
+}
+
+if (elemBtnShowAllRoutes) {
+    elemBtnShowAllRoutes.addEventListener("click", () => {
+        showAllBasicRoutes();
     });
 }
 
@@ -1137,3 +1231,6 @@ function initMap() {
 }
 
 window.initMap = initMap;
+
+
+//TODO: Suddividire in maniera questo file e rendere il pulsante esci funzionante con redirect a index.html e delete del jwt

@@ -394,10 +394,11 @@
     border-radius: var(--radius-lg);
     overflow: hidden;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    border: 1px solid rgba(226, 232, 240, 0.8);
+    border: 3px solid var(--route-color, rgba(226, 232, 240, 0.8));
     display: flex;
     flex-direction: column;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease, border-color 0.25s ease;
 }
 
 .route-card:hover {
@@ -862,14 +863,33 @@
     flex-shrink: 0;
 }
 
-/* Evidenziazione card del percorso attivo e sfocatura delle alternative */
-.route-card {
-    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease, border-color 0.25s ease;
+.map-legend-reset-btn {
+    margin-top: 0.6rem;
+    width: 100%;
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #334155;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
+.map-legend-reset-btn:hover {
+    background-color: #eff6ff;
+    border-color: var(--color-primary-blue, #0284c7);
+    color: var(--color-primary-blue, #0284c7);
+}
+
+/* Evidenziazione card del percorso attivo e sfocatura delle alternative */
 .route-card.is-selected {
-    border: 2.5px solid #1e3a8a;
+    border-color: var(--route-color, #1e3a8a);
     box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.14), 0 14px 24px -6px rgba(15, 23, 42, 0.22);
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--route-color, #1e3a8a) 22%, transparent),
+        0 14px 24px -6px rgba(15, 23, 42, 0.22);
     transform: translateY(-4px);
     opacity: 1;
     filter: none;

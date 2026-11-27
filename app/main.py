@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import dashboard
+from app.api.routes import dashboard, auth
 
 from app.db.session import engine, Base 
 
@@ -19,3 +19,4 @@ app.add_middleware(
 
 # Registrazione dei router modulari
 app.include_router(dashboard.router, prefix="/api/routes", tags=["Dashboard"])
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])

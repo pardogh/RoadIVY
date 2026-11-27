@@ -58,6 +58,16 @@ def create_user(session: Session, user_in: UserCreate, user_id: str, hashed_pass
 
     return new_db_user
 
+def change_user_password(session: Session, user_id: str, new_hashed_password: str) -> Optional[UserModel]:
+    user = session.get(UserModel, user_id)
+    if not user:
+        return None
+
+    user.hashed_password = new_hashed_password
+    session.commit()
+    session.refresh(user)
+    return user
+
 def get_user_by_email(session: Session, email: str) -> Optional[UserModel]:
     return session.query(UserModel).filter(UserModel.email == email).first()
 
@@ -66,7 +76,6 @@ def get_user_by_id(session: Session, user_id: str) -> Optional[UserModel]:
     return session.get(UserModel, user_id)
     
     
-
 # ==================== GESTIONE SAVED ROUTES ====================
 
 def save_user_route(session: Session, route_in: RouteSaveRequest, route_key: str, user_id: str) -> SavedRouteModel:
