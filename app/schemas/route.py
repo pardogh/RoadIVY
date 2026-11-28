@@ -3,33 +3,54 @@ from typing import Optional, List, Dict
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.segment import ClassifiedSegmentResponse, BasicSegmentResponse, CoordSchema
 
+class SavedRouteDetails(BaseModel):
+    coverage: Optional[float] = None
+    critical_m: Optional[float] = None
+    unrated_m: Optional[float] = None
+    distance_by_road_type: Optional[Dict[str, float]] = None
+    distance_by_non_classified_segments: Optional[float] = None
+    distance_by_surface: Optional[Dict[str, float]] = None
+    classified_segments: Optional[List[ClassifiedSegmentResponse | BasicSegmentResponse]] = None
+
 # input per salvare una rotta nei preferiti
 class RouteSaveRequest(BaseModel):
-    title: str
+    title: Optional[str] = None
     starting_point: str
     destination_point: str
     duration: int
     distance: float
     polyline: str
     quality_score: Optional[float] = None
+    details: Optional[SavedRouteDetails] = None
+
+class RouteUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=100)
 
 # risposta inviata al frontend per le rotte salvate
 class SavedRouteResponse(BaseModel):
     route_key: str
     user_id: str
+    title: Optional[str] = None
     starting_point: Optional[str]
     destination_point: Optional[str]
     duration: Optional[int]
     distance: Optional[float]
     polyline: str
     quality_score: Optional[float]
+    details: Optional[SavedRouteDetails] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
+class DeleteRouteResponse(BaseModel):
+    route_key: str
+
+class SavedRouteConfirm(BaseModel):
+    route_key: str
+    title: Optional[str]
 
 class RouteRequest(BaseModel):
-    """Payload di richiesta per l'analisi e arricchimento di una rotta"""
+    """Payload di richiesta per l'analisi di un percorso"""
     origin: CoordSchema = Field(..., description="Coordinate del punto di partenza")
     destination: CoordSchema = Field(..., description="Coordinate del punto di arrivo")
     waypoints: Optional[List[CoordSchema]] = Field(
@@ -47,7 +68,7 @@ class RouteRequest(BaseModel):
 
 
 class RouteSummaryResponse(BaseModel):
-    """DTO di risposta finale completo con metriche di sintesi e segmenti arricchiti"""
+    """DTO di risposta finale completo con metriche di sintesi e segmenti analizzati"""
     polyline: str = Field(..., description="Polyline codificata dell'intero percorso")
     distance_m: float = Field(..., description="Distanza totale della rotta in metri")
     duration_s: float = Field(..., description="Durata stimata della rotta in secondi")

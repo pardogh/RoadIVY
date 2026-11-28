@@ -1,0 +1,208 @@
+//==========================================
+//          NOTIFICHE TOAST (ALERT)
+// =========================================
+
+function showToast(messaggio, tipo = "info") {
+    const container = document.getElementById("toast-container");
+    if (!container) return;
+
+    const toast = document.createElement("div");
+    toast.className = `toast toast--${tipo}`;
+    toast.textContent = messaggio;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.classList.add("show");
+    }, 10);
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => {
+            toast.remove();
+        }, 300);
+    }, 3500);
+}
+
+
+//==========================================
+//          FUNZIONI DI UTILITA'
+// =========================================
+
+function clearMap() {
+    basicPolylines.forEach(elem => elem.setMap(null));
+    detailedSegments.forEach(elem => elem.setMap(null));
+    basicPolylines = [];
+    detailedSegments = [];
+}
+
+function decodePolylineFromRoute(route) {
+    const encodedPolyline = route.polyline.encodedPolyline;
+    return google.maps.geometry.encoding.decodePath(encodedPolyline);
+}
+
+function getSegmentColor(score) {
+    switch (Math.round(score)) {
+        case 1:
+            return "#FF0000";
+        case 2:
+            return "#FF3838";
+        case 3:
+            return "#F7A00A";
+        case 4:
+            return "#ACF047";
+        case 5:
+            return "#0ec314";
+        default:
+            return "#808080";
+    }
+}
+
+function getBasicRouteColor(routeIndex) {
+    if (!Number.isInteger(routeIndex) || routeIndex < 0) {
+        return BASIC_ROUTES_COLOR[0];
+    }
+    return BASIC_ROUTES_COLOR[routeIndex % BASIC_ROUTES_COLOR.length];
+}
+
+function getRoadTypeColor(roadType) {
+    if (!roadType) return DEFAULT_ROAD_TYPE_COLOR;
+    const key = String(roadType).trim().toLowerCase();
+    return ROAD_TYPE_COLORS[key] || DEFAULT_ROAD_TYPE_COLOR;
+}
+
+function formatEnumLabel(rawValue, dictionary) {
+    if (!rawValue) return "Altro";
+    const key = String(rawValue).trim().toLowerCase();
+    if (dictionary[key]) return dictionary[key];
+    const cleaned = key.replace(/_/g, " ");
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function formatDistance(meters) {
+    if (meters == null) return "N/D";
+    if (meters < 1000) return Math.round(meters) + " m";
+    return (meters / 1000).toFixed(1) + " km";
+}
+
+function formatDuration(durationStr) {
+    if (!durationStr) return "N/D";
+    const secondi = parseInt(durationStr.replace("s", ""), 10);
+    const ore = Math.floor(secondi / 3600);
+    const minuti = Math.floor((secondi % 3600) / 60);
+    return ore > 0 ? `${ore}h ${minuti}m` : `${minuti} min`;
+}
+
+function checkPlace(googlePlace) {
+    if (!googlePlace || !googlePlace.geometry || !googlePlace.geometry.location) {
+        console.log("Nessuna coordinata trovata per questo input: ", googlePlace);
+        return false;
+    }
+    return true;
+}
+
+function areCoordsAdjacent(coordA, coordB, tolerance = 0.00015) {
+    if (!coordA || !coordB) return false;
+    return (
+        Math.abs(coordA.lat - coordB.lat) <= tolerance &&
+        Math.abs(coordA.lng - coordB.lng) <= tolerance
+    );
+}
+
+/**
+ * Unisce in un unico tracciato continuo i segmenti consecutivi adiacenti
+ * che appartengono alla stessa tipologia stradale.
+ */
+function mergeAdjacentSegmentsByRoadType(segments) {
+    const mergedGroups = [];
+    let currentGroup = null;
+
+    for (const seg of segments || []) {
+        const coords = seg.coords || [];
+        if (coords.length === 0) continue;
+
+        const roadType = (seg.road_type || "other").trim().toLowerCase();
+        const firstPoint = { lat: coords[0].lat, lng: coords[0].lng };
+
+        if (currentGroup && currentGroup.roadType === roadType) {
+            const lastPoint = currentGroup.path[currentGroup.path.length - 1];
+            if (areCoordsAdjacent(lastPoint, firstPoint)) {
+                const pointsToAppend = coords.slice(1).map(c => ({ lat: c.lat, lng: c.lng }));
+                currentGroup.path.push(...pointsToAppend);
+                continue;
+            }
+        }
+
+        if (currentGroup) {
+            mergedGroups.push(currentGroup);
+        }
+
+        currentGroup = {
+            roadType,
+            path: coords.map(c => ({ lat: c.lat, lng: c.lng }))
+        };
+    }
+
+    if (currentGroup) {
+        mergedGroups.push(currentGroup);
+    }
+
+    return mergedGroups;
+}
+
+
+//==========================================
+//   FUNZIONI PER LINK DIRETTO A MAPS
+// =========================================
+
+function formatLatLngPoint(latLngPoint) {
+    const lat = latLngPoint.lat().toFixed(5);
+    const lng = latLngPoint.lng().toFixed(5);
+
+    return `${lat},${lng}`;
+}
+
+function buildGoogleMapsRouteUrl(googleRoute, maxWaypoints = 9) {
+    if (!googleRoute?.polyline?.encodedPolyline) {
+        return "#";
+    }
+
+    const coordinates = decodePolylineFromRoute(googleRoute);
+    const coordinatesLength = coordinates.length;
+
+    if (coordinatesLength < 2) {
+        return "#";
+    }
+
+    const origin = formatLatLngPoint(coordinates[0]);
+    const destination = formatLatLngPoint(coordinates[coordinatesLength - 1]);
+
+    const count = Math.min(maxWaypoints, coordinatesLength - 2);
+    const step = (coordinatesLength - 1) / (count + 1);
+
+    const intermediateCoordinates = [];
+
+    for (let i = 1; i <= count; i++) {
+        const formattedPoint = formatLatLngPoint(coordinates[Math.round(i * step)]);
+        if (
+            formattedPoint !== origin &&
+            formattedPoint !== destination &&
+            !intermediateCoordinates.includes(formattedPoint)
+        ) {
+            intermediateCoordinates.push(formattedPoint);
+        }
+    }
+
+    const params = new URLSearchParams({
+        api: "1",
+        origin: origin,
+        destination: destination,
+        travelmode: "driving",
+    });
+
+    if (intermediateCoordinates.length > 0) {
+        params.set("waypoints", intermediateCoordinates.join("|"));
+    }
+
+    return `https://www.google.com/maps/dir/?${params.toString()}`;
+}

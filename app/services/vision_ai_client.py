@@ -1,7 +1,9 @@
+import logging
 import random
+import threading
 import time
-from logging import error, warning
 from os import getenv
+from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
@@ -10,17 +12,28 @@ from pydantic import BaseModel, Field
 
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+
 API_KEY = getenv("GEMINI_API_KEY")
 
 AVAILABLE_MODELS = [
     "gemini-3.6-flash",
-    "gemini-3.5-flash",
     "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
 ]
 
 MAX_RETRIES_PER_MODEL = 2
 BASE_BACKOFF_SECONDS = 1.5
-RETRYABLE_STATUS_CODES = {429, 503, 504}
+REQUEST_TIMEOUT_MS = 30_000
+MODEL_COOLDOWN_SECONDS = 60.0
+MAX_CONCURRENT_REQUESTS = 4
+
+OVERLOAD_STATUS_CODES = {503, 504}
+RETRYABLE_STATUS_CODES = {429, 500, 502}
+
+_REQUEST_SEMAPHORE = threading.Semaphore(MAX_CONCURRENT_REQUESTS)
+_COOLDOWN_LOCK = threading.Lock()
+_MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
 
 
 class RoadConditionResult(BaseModel):
@@ -29,70 +42,122 @@ class RoadConditionResult(BaseModel):
     issues: list[str]
 
 
+PROMPT = """Evaluate the road surface in this image for driving safety/quality:
+- condition_score (1 to 5): 5=Perfect, 4=Good, 3=Fair, 2=Poor (potholes/cracks), 1=Very Bad.
+- confidence (0.0 to 1.0): Visibility clarity.
+- issues: List of visible road surface defects (e.g., ["potholes", "cracks"]). Empty list [] if none.
+
+Focus strictly on the road surface and overall quality."""
+
+RESPONSE_CONFIG = types.GenerateContentConfig(
+    response_mime_type="application/json",
+    response_schema=RoadConditionResult,
+    temperature=0.1,
+)
+
 client = genai.Client(
     api_key=API_KEY,
-    http_options={"timeout": 20000},
+    http_options={"timeout": REQUEST_TIMEOUT_MS},
 )
 
 
+def _is_overload_or_timeout(exc: Exception) -> bool:
+    """Errori di sovraccarico o timeout: conviene passare subito al modello successivo"""
+    if isinstance(exc, TimeoutError):
+        return True
+    if isinstance(exc, errors.APIError) and exc.code in OVERLOAD_STATUS_CODES:
+        return True
+    msg = str(exc).upper()
+    return any(
+        token in msg
+        for token in ("503", "UNAVAILABLE", "504", "DEADLINE_EXCEEDED", "TIMED OUT", "TIMEOUT")
+    )
+
+
 def _is_retryable_error(exc: Exception) -> bool:
-    """Identifica errori temporanei (es. 504 DEADLINE_EXCEEDED, 503, 429)"""
+    """Errori transitori (rate limit, 500/502, reset connessione) su cui ha senso riprovare"""
     if isinstance(exc, errors.APIError) and exc.code in RETRYABLE_STATUS_CODES:
         return True
     msg = str(exc).upper()
-    return any(token in msg for token in ("504", "DEADLINE_EXCEEDED", "503", "UNAVAILABLE", "429"))
+    return any(
+        token in msg
+        for token in ("429", "RESOURCE_EXHAUSTED", "500", "502", "CONNECTION", "RESET")
+    )
+
+
+def _get_candidate_models() -> list[str]:
+    """Restituisce i modelli non in cooldown; se tutti sono in cooldown, li riprova dal meno recente"""
+    now = time.monotonic()
+    with _COOLDOWN_LOCK:
+        active = [m for m in AVAILABLE_MODELS if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
+        if active:
+            return active
+        return sorted(AVAILABLE_MODELS, key=lambda m: _MODEL_COOLDOWN_UNTIL.get(m, 0.0))
+
+
+def _mark_model_cooldown(model: str, seconds: float = MODEL_COOLDOWN_SECONDS) -> None:
+    with _COOLDOWN_LOCK:
+        _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + seconds
+
+
+def _parse_response(response: types.GenerateContentResponse) -> RoadConditionResult:
+    parsed = getattr(response, "parsed", None)
+    if isinstance(parsed, RoadConditionResult):
+        return parsed
+
+    text = (response.text or "").strip()
+    start = text.find("{")
+    end = text.rfind("}") + 1
+    if start == -1 or end <= start:
+        raise ValueError(f"Risposta non JSON dal modello: {text[:200]!r}")
+
+    return RoadConditionResult.model_validate_json(text[start:end])
 
 
 def analyze_road_image(image_in_bytes: bytes, mime_type: str = "image/jpeg") -> RoadConditionResult:
-    """Invia l'immagine Street View a Gemini AI con retry + backoff e fallback tra modelli"""
-    prompt = """Evaluate the road surface in this image for driving safety/quality:
-            - condition_score (1 to 5): 5=Perfect, 4=Good, 3=Fair, 2=Poor (potholes/cracks), 1=Very Bad.
-            - confidence (0.0 to 1.0): Visibility clarity.
-            - issues: List of visible road surface defects (e.g., ["potholes", "cracks"]). Empty list [] if none.
+    """Invia l'immagine Street View a Gemini AI con throttling, cooldown e fallback tra modelli."""
+    image_part = types.Part.from_bytes(data=image_in_bytes, mime_type=mime_type)
 
-            Focus strictly on the road surface and overall quality"""
-
-    response_config = types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=RoadConditionResult,
-        temperature=0.1,
-    )
-
-    for model in AVAILABLE_MODELS:
+    for model in _get_candidate_models():
         for attempt in range(MAX_RETRIES_PER_MODEL + 1):
             try:
-                response = client.models.generate_content(
-                    model=model,
-                    contents=[
-                        types.Part.from_bytes(data=image_in_bytes, mime_type=mime_type),
-                        prompt,
-                    ],
-                    config=response_config,
-                )
-
-                text = (response.text or "").strip()
-                if not text.startswith("{"):
-                    starting_index = text.find("{")
-                    ending_index = text.rfind("}") + 1
-                    text = text[starting_index:ending_index]
-
-                return RoadConditionResult.model_validate_json(text)
+                with _REQUEST_SEMAPHORE:
+                    response = client.models.generate_content(
+                        model=model,
+                        contents=[image_part, PROMPT],
+                        config=RESPONSE_CONFIG,
+                    )
+                return _parse_response(response)
 
             except Exception as e:
+                if _is_overload_or_timeout(e):
+                    _mark_model_cooldown(model)
+                    logger.warning(
+                        "Model %s overloaded/timed out (%s). Switching to fallback model for %.0fs.",
+                        model,
+                        e,
+                        MODEL_COOLDOWN_SECONDS,
+                    )
+                    break
+
                 is_last_attempt = attempt >= MAX_RETRIES_PER_MODEL
                 if _is_retryable_error(e) and not is_last_attempt:
-                    delay = BASE_BACKOFF_SECONDS * (2 ** attempt) + random.uniform(0.0, 0.5)
-                    warning(
-                        f"Transient error with {model} (attempt {attempt + 1}/{MAX_RETRIES_PER_MODEL + 1}): {e}. "
-                        f"Retrying in {delay:.2f}s..."
+                    delay = BASE_BACKOFF_SECONDS * (2**attempt) + random.uniform(0.0, 0.5)
+                    logger.warning(
+                        "Transient error with %s (attempt %d/%d): %s. Retrying in %.2fs...",
+                        model,
+                        attempt + 1,
+                        MAX_RETRIES_PER_MODEL + 1,
+                        e,
+                        delay,
                     )
                     time.sleep(delay)
                     continue
 
-                warning(f"Error during image analysis with model {model}: {e}")
+                logger.warning("Error during image analysis with model %s: %s", model, e)
                 break
 
-    error("All AI models failed analysing the image, proceeding with standard fallback classification")
+    logger.error("All AI models failed analysing the image, proceeding with standard fallback classification")
 
     return RoadConditionResult(
         condition_score=3,
@@ -101,9 +166,11 @@ def analyze_road_image(image_in_bytes: bytes, mime_type: str = "image/jpeg") -> 
     )
 
 
-def main():
-    with open("/home/matteo/projects/enhanced-gmaps/tests/data/strada_percorso_0.png", "rb") as f:
-        result = analyze_road_image(f.read())
+def main() -> None:
+    # Assume il file si trovi in app/services/<file>.py; regola parents[2] se la profondità è diversa
+    sample_path = Path(__file__).resolve().parents[2] / "tests" / "data" / "strada_percorso_0.png"
+    with sample_path.open("rb") as f:
+        result = analyze_road_image(f.read(), mime_type="image/png")
         print(result)
 
 

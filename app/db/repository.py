@@ -84,10 +84,12 @@ def save_user_route(session: Session, route_in: RouteSaveRequest, route_key: str
         user_id = user_id,
         starting_point = route_in.starting_point,
         destination_point = route_in.destination_point,
+        title = route_in.title,
         duration = route_in.duration,
         distance = route_in.distance,
         polyline = route_in.polyline,
-        quality_score = route_in.quality_score
+        quality_score = route_in.quality_score,
+        details = route_in.details.model_dump() if route_in.details else None
     )
 
     session.add(new_db_saved_route)
@@ -120,4 +122,19 @@ def delete_user_route(session: Session, route_key: str, user_id: str):
 
     return True
 
+def count_user_saved_routes(session: Session, user_id: str) -> int:
+    return(
+        session.query(SavedRouteModel)
+        .filter(SavedRouteModel.user_id == user_id)
+        .count()
+    )
 
+def update_user_saved_route(session: Session, user_id: str, route_key: str, new_title: str) -> SavedRouteModel:
+    route = session.get(SavedRouteModel, route_key)
+    if not route:
+        return None
+
+    route.title = new_title
+    session.commit()
+    session.refresh(route)
+    return route

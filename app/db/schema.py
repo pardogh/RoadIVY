@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 from sqlalchemy import String, Integer, Float, Date, DateTime, BigInteger, Text, ForeignKey, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from geoalchemy2 import Geometry
 from app.db.session import Base
@@ -41,10 +41,12 @@ class SavedRouteModel(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
     starting_point: Mapped[Optional[str]] = mapped_column(String)
     destination_point: Mapped[Optional[str]] = mapped_column(String)
+    title: Mapped[Optional[str]] = mapped_column(String)
     duration: Mapped[Optional[int]] = mapped_column(Integer)
     distance: Mapped[Optional[float]] = mapped_column(Float)
     polyline: Mapped[Optional[str]] = mapped_column(Text)
     quality_score: Mapped[Optional[float]] = mapped_column(Float)
+    details: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["UserModel"] = relationship("UserModel", back_populates="routes")

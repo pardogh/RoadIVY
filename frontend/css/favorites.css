@@ -52,9 +52,10 @@
    ========================================================================== */
 .favorites-grid {
     display: grid;
-    /* Crea automaticamente colonne da minimo 300px fino a riempire lo spazio */
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    /* Crea automaticamente colonne da minimo 320px fino a riempire lo spazio */
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 1.5rem;
+    align-items: start;
 }
 
 /* ==========================================================================
@@ -145,21 +146,285 @@
     gap: 0.25rem;
 }
 
+/* Contenitore pulsanti azione in fondo alla card */
+.card-actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
 /* Pulsante di azione della card */
 .btn-view-route {
-    margin-top: auto; /* Mantiene il bottone sempre in fondo */
     width: 100%;
     background: transparent;
-    border: 1px solid var(--color-primary-blue);
-    color: var(--color-primary-blue);
+    border: 1px solid var(--color-primary-blue, #2563eb);
+    color: var(--color-primary-blue, #2563eb);
     padding: 0.6rem;
     border-radius: var(--radius-sm);
     font-weight: 600;
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition: var(--transition-fast, all 0.2s ease);
 }
 
 .btn-view-route:hover {
-    background: var(--color-primary-blue);
+    background: var(--color-primary-blue, #2563eb);
     color: #ffffff;
+}
+
+/* ==========================================================================
+   DATI ANALISI E CLASSIFICAZIONE NELLA CARD (MODELLO DASHBOARD)
+   ========================================================================== */
+.card-placeholder-map {
+    width: 100%;
+    height: 100%;
+    background-color: var(--color-asphalt-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-asphalt-dark);
+}
+
+.route-quality-box {
+    margin-bottom: 1.15rem;
+    padding: 0.9rem 1rem;
+    background: var(--color-road-bg, #f8fafc);
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--color-asphalt-light, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.quality-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.quality-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-asphalt-dark);
+}
+
+.quality-badge {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+}
+
+.quality-status {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--color-asphalt-medium, #64748b);
+}
+
+/* Toggle per mostrare/nascondere i dettagli aggiuntivi */
+.btn-toggle-details {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-toggle-details:hover {
+    background: #eff6ff;
+    border-color: var(--color-primary-blue, #2563eb);
+    color: var(--color-primary-blue, #2563eb);
+}
+
+.btn-toggle-details .toggle-chevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.btn-toggle-details.is-open .toggle-chevron {
+    transform: rotate(180deg);
+}
+
+.card-extra-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.card-extra-details[hidden] {
+    display: none;
+}
+
+/* Metriche extra (Copertura e Tratti critici) */
+.quality-extra-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.metric-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.metric-value {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+}
+
+.metric-item.is-critical {
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.metric-item.is-critical .metric-value {
+    color: #b91c1c;
+}
+
+.metric-item.is-ok .metric-value {
+    color: #15803d;
+}
+
+/* Sottosezioni Tipologia Stradale e Superficie */
+.data-subsection {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.data-subsection-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+}
+
+/* Lista strutturata per tipologia stradale */
+.road-breakdown-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.road-breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0.55rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.82rem;
+}
+
+.road-label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #334155;
+    font-weight: 500;
+    min-width: 0;
+}
+
+.road-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-primary-blue, #2563eb);
+    flex-shrink: 0;
+}
+
+.road-value {
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.road-percent {
+    font-weight: 400;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-left: 0.2rem;
+}
+
+/* Colori coordinati con la dashboard */
+.road-type-highway .road-dot    { background-color: #7c3aed; }
+.road-type-extraurban .road-dot { background-color: #2563eb; }
+.road-type-urban .road-dot      { background-color: #0d9488; }
+.road-type-rural .road-dot      { background-color: #d97706; }
+
+/* Stile dedicato ai tratti non classificati */
+.road-breakdown-item.is-unclassified {
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.road-breakdown-item.is-unclassified .road-dot {
+    background-color: #d97706;
+}
+
+.road-breakdown-item.is-unclassified .road-label,
+.road-breakdown-item.is-unclassified .road-value {
+    color: #92400e;
+}
+
+/* Pillole per tipo di superficie */
+.surface-pills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.surface-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.76rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background-color: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    font-weight: 500;
+}
+
+.surface-pill strong {
+    font-variant-numeric: tabular-nums;
 }

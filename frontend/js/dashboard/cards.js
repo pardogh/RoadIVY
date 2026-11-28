@@ -1,0 +1,212 @@
+//==========================================
+//          FUNZIONI GRAFICA (CARD)
+// =========================================
+
+function highlightSelectedCard(activeIndex) {
+    const hasSelection = activeIndex !== null && activeIndex !== undefined;
+
+    if (elemRouteResultsGrid) {
+        elemRouteResultsGrid.classList.toggle("has-selected-route", hasSelection);
+    }
+
+    const cards = document.querySelectorAll(".route-card");
+    cards.forEach(card => {
+        const cardIndex = Number(card.dataset.routeIndex);
+        const isSelected = hasSelection && cardIndex === activeIndex;
+        card.classList.toggle("is-selected", isSelected);
+        card.classList.toggle("is-dimmed", hasSelection && !isSelected);
+    });
+}
+
+function renderRoutesCards(routes) {
+    if (!elemRouteResultsGrid) return;
+
+    elemRouteResultsGrid.classList.remove("has-selected-route");
+    elemRouteResultsGrid.innerHTML = "";
+
+    routes.forEach((route, index) => {
+        const distanceKms = formatDistance(route.distanceMeters);
+        const durationStr = formatDuration(route.duration);
+        const via = "Opzione " + (index + 1);
+        const routeColor = getBasicRouteColor(index);
+
+        const htmlCard = `
+        <article class="route-card" data-route-index="${index}" style="--route-color: ${routeColor};">
+            <div class="card-image-wrapper">
+                <div class="card-placeholder-map">
+                    <svg fill="currentColor" viewBox="0 0 24 24" width="48" height="48">
+                        <path d="M9 20.5L3 17.5V3.5L9 6.5M9 20.5L15 17.5M9 20.5V6.5M15 17.5L21 20.5V6.5L15 3.5M15 17.5V3.5M9 6.5L15 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card-content">
+                <h3>${via}</h3>
+
+                <div class="route-stats">
+                    <span>📏 ${distanceKms}</span>
+                    <span>⏱️ ${durationStr}</span>
+                </div>
+
+                <div class="route-quality-box">
+                    <div class="quality-header">
+                        <span class="quality-title">Qualità Asfalto</span>
+                        <span id="score-badge-${index}" class="quality-badge">? / 5</span>
+                    </div>
+
+                    <div id="status-text-${index}" class="quality-status">
+                        Classificazione strade in corso...
+                    </div>
+
+                    <div id="extra-metrics-${index}" class="quality-extra-metrics" style="display: none;"></div>
+
+                    <div id="road-types-${index}" class="data-subsection" style="display: none;"></div>
+
+                    <div id="surface-types-${index}" class="data-subsection" style="display: none;"></div>
+                </div>
+
+                <div class="card-actions">
+                    <button type="button" id="btn-route-${index}" class="btn-view-route" data-route-index="${index}">Analizza percorso</button>
+                    <button type="button" id="btn-gotogmaps-${index}" class="btn-gotogmaps" data-route-index="${index}">Vai a Maps</button>
+                </div>
+            </div>
+        </article>`;
+
+        elemRouteResultsGrid.insertAdjacentHTML("beforeend", htmlCard);
+    });
+}
+
+function updateCardWithClassification(index, classificationData) {
+    const statusElem = document.getElementById(`status-text-${index}`);
+    const roadTypesElem = document.getElementById(`road-types-${index}`);
+
+    if (statusElem) {
+        statusElem.textContent = "Strade classificate. Premi 'Analizza percorso' per valutare l'asfalto.";
+    }
+
+    if (!roadTypesElem) return;
+
+    const byRoadType = classificationData.distance_by_road_type || {};
+    const nonClassifiedMeters = classificationData.distance_by_non_classified_segments || 0;
+
+    const sortedEntries = Object.entries(byRoadType)
+        .filter(([, meters]) => meters > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+    const totalMeters =
+        sortedEntries.reduce((acc, [, m]) => acc + m, 0) + nonClassifiedMeters;
+
+    if (sortedEntries.length === 0 && nonClassifiedMeters <= 0) {
+        roadTypesElem.style.display = "none";
+        return;
+    }
+
+    let listItemsHtml = sortedEntries
+        .map(([roadType, meters]) => {
+            const cssKey = String(roadType).trim().toLowerCase();
+            const label = formatEnumLabel(roadType, ROAD_TYPE_LABELS);
+            const perc = totalMeters > 0 ? Math.round((meters / totalMeters) * 100) : 0;
+
+            return `
+                <li class="road-breakdown-item road-type-${cssKey}">
+                    <span class="road-label">
+                        <span class="road-dot"></span>
+                        ${label}
+                    </span>
+                    <span class="road-value">
+                        ${formatDistance(meters)}<span class="road-percent">(${perc}%)</span>
+                    </span>
+                </li>
+            `;
+        })
+        .join("");
+
+    if (nonClassifiedMeters > 0) {
+        const perc = totalMeters > 0 ? Math.round((nonClassifiedMeters / totalMeters) * 100) : 0;
+        listItemsHtml += `
+            <li class="road-breakdown-item is-unclassified">
+                <span class="road-label">
+                    <span class="road-dot"></span>
+                    Non classificato
+                </span>
+                <span class="road-value">
+                    ${formatDistance(nonClassifiedMeters)}<span class="road-percent">(${perc}%)</span>
+                </span>
+            </li>
+        `;
+    }
+
+    roadTypesElem.innerHTML = `
+        <div class="data-subsection-title">Tipologia stradale</div>
+        <ul class="road-breakdown-list">${listItemsHtml}</ul>
+    `;
+    roadTypesElem.style.display = "flex";
+}
+
+function updateCardWithEvaluation(index, summaryData) {
+    const badgeElem = document.getElementById(`score-badge-${index}`);
+    const statusElem = document.getElementById(`status-text-${index}`);
+    const metricsElem = document.getElementById(`extra-metrics-${index}`);
+    const surfaceTypesElem = document.getElementById(`surface-types-${index}`);
+    const btnElem = document.getElementById(`btn-route-${index}`);
+
+    if (badgeElem) {
+        if (summaryData.quality_score != null) {
+            const roundedScore = Math.round(summaryData.quality_score);
+            badgeElem.textContent = `${summaryData.quality_score.toFixed(1)} / 5`;
+            badgeElem.style.backgroundColor = getSegmentColor(summaryData.quality_score);
+            badgeElem.style.color = roundedScore === 4 ? "#1e293b" : "#ffffff";
+        } else {
+            badgeElem.textContent = "N/D";
+        }
+    }
+
+    if (statusElem) {
+        statusElem.textContent = "Analisi qualità asfalto completata.";
+    }
+
+    if (btnElem) {
+        btnElem.textContent = "Mostra su mappa";
+    }
+
+    if (metricsElem) {
+        const coveragePerc = Math.round((summaryData.coverage || 0) * 100);
+        const hasCritical = summaryData.critical_m > 0;
+
+        metricsElem.innerHTML = `
+            <div class="metric-item">
+                <span class="metric-label">Copertura</span>
+                <span class="metric-value">${coveragePerc}%</span>
+            </div>
+            <div class="metric-item ${hasCritical ? "is-critical" : "is-ok"}">
+                <span class="metric-label">Tratti critici</span>
+                <span class="metric-value">${hasCritical ? formatDistance(summaryData.critical_m) : "Nessuno"}</span>
+            </div>
+        `;
+        metricsElem.style.display = "grid";
+    }
+
+    if (surfaceTypesElem && summaryData.distance_by_surface) {
+        const sortedSurfaces = Object.entries(summaryData.distance_by_surface)
+            .filter(([, meters]) => meters > 0)
+            .sort((a, b) => b[1] - a[1]);
+
+        if (sortedSurfaces.length > 0) {
+            const pillsHtml = sortedSurfaces
+                .map(([surfaceType, meters]) => {
+                    const cssKey = String(surfaceType).trim().toLowerCase();
+                    const label = formatEnumLabel(surfaceType, SURFACE_TYPE_LABELS);
+                    return `<span class="surface-pill surface-type-${cssKey}">${label} <strong>${formatDistance(meters)}</strong></span>`;
+                })
+                .join("");
+
+            surfaceTypesElem.innerHTML = `
+                <div class="data-subsection-title">Tipo di superficie</div>
+                <div class="surface-pills-list">${pillsHtml}</div>
+            `;
+            surfaceTypesElem.style.display = "flex";
+        } else {
+            surfaceTypesElem.style.display = "none";
+        }
+    }
+}

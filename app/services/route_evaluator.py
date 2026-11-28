@@ -47,6 +47,6 @@ def evaluate_road(route: GoogleMapsRoute, pairs: list[SegmentTuple], cache_dict:
     for index, chunk in enumerate(chunks):
         print(f"=============== Chunk {index} ===============")
         for segment in chunk.segments:
-            print(f"Source: {segment.source} | Condition score: {segment.condition_score}")
+            print(f"Source: {segment.source} | Condition score: {segment.condition_score} | Road Type: ${segment.road_type}")
 
     return summarize(pairs, route)

@@ -8,6 +8,7 @@ from app.db.repository import get_user_by_email, create_user, change_user_passwo
 from app.utils.hash import *
 from app.utils.jwt import create_access_token
 from app.utils.validators import validate_registration_data, validate_password
+
 router = APIRouter()
 
 @router.post("/login", response_model=TokenResponse)
