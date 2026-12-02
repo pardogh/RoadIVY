@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>I Miei Preferiti - RoadQualityAI</title>
+    <title>I Miei Preferiti - RoadIVY</title>
     
     <!-- Carica PRIMA gli stili globali (navbar, variabili, bottoni) -->
     <link rel="stylesheet" href="css/style.css">
@@ -16,7 +16,7 @@
         <nav class="navbar">
             <div class="nav-brand">
                 <span class="logo-icon">blabla</span>
-                <span class="logo-text">RoadQuality<strong>AI</strong></span>
+                <span class="logo-text">Road<strong>IVY</strong></span>
             </div>
             
             <ul class="nav-links">
@@ -26,7 +26,8 @@
             </ul>
 
             <div class="nav-auth">
-                <a href="index.html" class="btn btn-outline">Esci</a>
+                <div id="nav-nickname"></div>
+                <a href="index.html" id="btn-auth" class="btn btn-outline">Esci</a>
             </div>
         </nav>
     </header>
@@ -58,13 +59,19 @@
         <div class="footer-content">
             <p>&copy; 2026 RoadQualityAI — Progetto di Classificazione & Routing Stradale</p>
             <ul class="footer-links">
-                <li><a href="dashboard.html">Mappa</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
                 <li><a href="index.html">Pagina Iniziale</a></li>
             </ul>
         </div>
     </footer>
 
+    <!-- Contenitore notifiche Toast -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Gestione sessione e protezione pagina -->
+    <script src="js/session.js"></script>
     <!-- Script che genererà le card -->
     <script src="js/favorites.js"></script>
+    <script src="js/dashboard/utils.js"></script>
 </body>
 </html>

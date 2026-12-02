@@ -107,6 +107,13 @@ def get_user_routes(session: Session, user_id: str) -> Optional[list[SavedRouteM
         .all()
     )
 
+def get_user_route_by_key(session: Session, user_id: str, route_key: str) -> Optional[SavedRouteModel]:
+    return(
+        session.query(SavedRouteModel)
+        .filter(SavedRouteModel.user_id == user_id and SavedRouteModel.route_key == route_key)
+        .first()
+    )
+
 
 def delete_user_route(session: Session, route_key: str, user_id: str):
     result = session.query(SavedRouteModel).filter(
@@ -129,8 +136,12 @@ def count_user_saved_routes(session: Session, user_id: str) -> int:
         .count()
     )
 
-def update_user_saved_route(session: Session, user_id: str, route_key: str, new_title: str) -> SavedRouteModel:
-    route = session.get(SavedRouteModel, route_key)
+def update_user_saved_route(session: Session, user_id: str, route_key: str, new_title: str) -> Optional[SavedRouteModel]:
+    route = session.query(SavedRouteModel).filter(
+            SavedRouteModel.user_id == user_id, 
+            SavedRouteModel.route_key == route_key
+        ).first()
+
     if not route:
         return None
 

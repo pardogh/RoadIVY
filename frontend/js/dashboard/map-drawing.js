@@ -224,3 +224,20 @@ function showSingleBasicRoute(routeIndex) {
     updateMapControlsState();
     updateMapLegend("basic");
 }
+
+function fitMapAndPlaceMarkers(googleRoute) {
+    if (!map || !googleRoute?.polyline?.encodedPolyline) return;
+
+    const path = decodePolylineFromRoute(googleRoute);
+    if (path.length === 0) return;
+
+    if (markerPartenza) markerPartenza.setMap(null);
+    if (markerDestinazione) markerDestinazione.setMap(null);
+
+    markerPartenza = new google.maps.Marker({ map, position: path[0] });
+    markerDestinazione = new google.maps.Marker({ map, position: path[path.length - 1] });
+
+    const bounds = new google.maps.LatLngBounds();
+    path.forEach(pt => bounds.extend(pt));
+    map.fitBounds(bounds);
+}

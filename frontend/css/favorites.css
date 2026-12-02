@@ -2,8 +2,22 @@
    LAYOUT PAGINA PREFERITI
    ========================================================================== */
 
+body.favorites-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-image:
+        linear-gradient(rgba(160, 191, 223, 0.72), rgba(194, 212, 231, 0.8)),
+        url('../assets/images/ivy_background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
 .favorites-main {
     max-width: 1200px;
+    width: 100%;
     margin: 0 auto;
     padding: 2rem 1.5rem;
     flex: 1;
@@ -114,6 +128,134 @@
     transform: scale(1.1);
 }
 
+/* Sezione titolo sovrapposta all'immagine, allo stesso livello del pulsante preferiti */
+.card-title-box {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    right: 3.25rem; /* Lascia spazio al pulsante stella a destra */
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0 0.55rem 0 0.7rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    cursor: text;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    z-index: 2;
+}
+
+/* Stato vuoto: barra semitrasparente discreta */
+.card-title-box.is-empty {
+    background: rgba(255, 255, 255, 0.35);
+    border: 1px dashed rgba(15, 23, 42, 0.28);
+    box-shadow: none;
+}
+
+.card-title-box.is-empty:hover {
+    background: rgba(255, 255, 255, 0.65);
+    border-color: rgba(15, 23, 42, 0.45);
+}
+
+/* Stato editing attivo */
+.card-title-box.is-editing {
+    background: #ffffff;
+    border: 1px solid var(--color-primary-blue, #2563eb);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    padding-right: 0.3rem;
+}
+
+.card-title-text {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-asphalt-dark, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
+}
+
+.card-title-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-asphalt-dark, #1e293b);
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+}
+
+.card-title-input::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+/* Icona penna (visibile su hover) e pulsante conferma check (visibile in editing) */
+.card-title-pen {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    color: #334155;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, color 0.18s ease;
+}
+
+.card-title-box:hover .card-title-pen {
+    opacity: 1;
+}
+
+.card-title-box.is-editing .card-title-pen {
+    display: none;
+}
+
+.card-title-pen svg {
+    width: 15px;
+    height: 15px;
+}
+
+.btn-confirm-title {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-primary-green, #16a34a);
+    color: #ffffff;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.card-title-box.is-editing .btn-confirm-title {
+    display: inline-flex;
+}
+
+.btn-confirm-title:hover {
+    background: #15803d;
+    transform: scale(1.08);
+}
+
+.btn-confirm-title svg {
+    width: 14px;
+    height: 14px;
+}
+
 /* Contenuto testuale della card */
 .card-content {
     padding: 1.25rem;
@@ -154,12 +296,11 @@
     gap: 0.55rem;
 }
 
-/* Pulsante di azione della card */
-.btn-view-route {
+/* Pulsanti di azione della card */
+.btn-view-route,
+.btn-gotogmaps {
     width: 100%;
     background: transparent;
-    border: 1px solid var(--color-primary-blue, #2563eb);
-    color: var(--color-primary-blue, #2563eb);
     padding: 0.6rem;
     border-radius: var(--radius-sm);
     font-weight: 600;
@@ -167,8 +308,23 @@
     transition: var(--transition-fast, all 0.2s ease);
 }
 
+.btn-view-route {
+    border: 1px solid var(--color-primary-blue, #2563eb);
+    color: var(--color-primary-blue, #2563eb);
+}
+
 .btn-view-route:hover {
     background: var(--color-primary-blue, #2563eb);
+    color: #ffffff;
+}
+
+.btn-gotogmaps {
+    border: 1px solid var(--color-primary-green, #16a34a);
+    color: var(--color-primary-green, #16a34a);
+}
+
+.btn-gotogmaps:hover {
+    background: var(--color-primary-green, #16a34a);
     color: #ffffff;
 }
 
@@ -428,3 +584,41 @@
 .surface-pill strong {
     font-variant-numeric: tabular-nums;
 }
+
+/* ==========================================================================
+   NOTIFICHE TOAST (NON BLOCCANTI)
+   ========================================================================== */
+.toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    pointer-events: none;
+}
+
+.toast {
+    min-width: 280px;
+    max-width: 380px;
+    padding: 0.9rem 1.15rem;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast--info    { background-color: #2563eb; }
+.toast--success { background-color: #16a34a; }
+.toast--error   { background-color: #dc2626; }

@@ -18,6 +18,30 @@ const MAX_WAY_POINTS_DESKTOP = 9;
 
 const API_KEY = "AIzaSyB5nZ1NHLLaJ3fy5YZMymoJAkEjwYCUx_4";
 const BACKEND_BASE_URL = "http://localhost:8000/api/routes";
+const FAVORITES_BASE_URL = "http://localhost:8000/api/favorites";
+
+const svgFullStar = `
+<svg fill="#000000" fill="None" viewBox="-2 -2 24 24" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin" class="jam jam-star-full"><path d='M10 16.207l-6.173 3.246 1.179-6.874L.01 7.71l6.902-1.003L10 .453l3.087 6.254 6.902 1.003-4.995 4.869 1.18 6.874z' /></svg>
+`;
+
+const svgEmptyStar = `
+<svg viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path style="fill:none;stroke:#000000;stroke-width:2;" d="m 21.275,24.436 -6.137,-3.108 -6.040,3.293 1.060,-6.797 -4.999,-4.727 6.792,-1.092 2.951,-6.214 3.138,6.122 6.822,0.886 -4.853,4.876 z" />
+</svg>
+`;
+
+const svgPen = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 20h9"></path>
+    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+</svg>
+`;
+
+const svgCheck = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+`;
 
 const ROAD_TYPE_LABELS = {
     highway: "Autostrada",
@@ -57,6 +81,8 @@ let detailedSegments = [];
 let savedGoogleRoutes = [];
 let classifiedRoutesData = [];
 let evaluatedRoutesData = [];
+let favoriteRouteKeys = [];
+let routeCustomTitles = [];
 
 // Stato selezione e modalità mappa
 let selectedRouteIndex = null;

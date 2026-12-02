@@ -30,6 +30,10 @@ function renderRoutesCards(routes) {
         const via = "Opzione " + (index + 1);
         const routeColor = getBasicRouteColor(index);
 
+        const customTitle = (routeCustomTitles[index] || "").trim();
+        const isTitleEmpty = customTitle === "";
+        const isFavorite = Boolean(favoriteRouteKeys[index]);
+
         const htmlCard = `
         <article class="route-card" data-route-index="${index}" style="--route-color: ${routeColor};">
             <div class="card-image-wrapper">
@@ -38,6 +42,21 @@ function renderRoutesCards(routes) {
                         <path d="M9 20.5L3 17.5V3.5L9 6.5M9 20.5L15 17.5M9 20.5V6.5M15 17.5L21 20.5V6.5L15 3.5M15 17.5V3.5M9 6.5L15 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
+
+                <div class="card-title-box ${isTitleEmpty ? "is-empty" : ""}" title="${isTitleEmpty ? "Clicca per aggiungere un titolo" : escapeHtml(customTitle)}">
+                    <span class="card-title-text">${escapeHtml(customTitle)}</span>
+                    <input type="text" class="card-title-input" maxlength="100" placeholder="Aggiungi titolo..." value="${escapeHtml(customTitle)}" hidden>
+                    <span class="card-title-pen" aria-hidden="true">${svgPen}</span>
+                    <button type="button" class="btn-confirm-title" title="Conferma titolo" aria-label="Conferma titolo">${svgCheck}</button>
+                </div>
+
+                <button
+                    type="button"
+                    class="heart-btn ${isFavorite ? "is-favorite" : ""}"
+                    data-route-index="${index}"
+                    title="${isFavorite ? "Rimuovi dai preferiti" : "Salva nei preferiti"}"
+                    aria-label="${isFavorite ? "Rimuovi dai preferiti" : "Salva nei preferiti"}"
+                >${isFavorite ? svgFullStar : svgEmptyStar}</button>
             </div>
 
             <div class="card-content">
@@ -209,4 +228,60 @@ function updateCardWithEvaluation(index, summaryData) {
             surfaceTypesElem.style.display = "none";
         }
     }
+}
+
+function updateFavoriteStarButton(card, isFavorite) {
+    const heartBtn = card?.querySelector(".heart-btn");
+    if (!heartBtn) return;
+
+    heartBtn.classList.toggle("is-favorite", isFavorite);
+    heartBtn.innerHTML = isFavorite ? svgFullStar : svgEmptyStar;
+    const label = isFavorite ? "Rimuovi dai preferiti" : "Salva nei preferiti";
+    heartBtn.title = label;
+    heartBtn.setAttribute("aria-label", label);
+}
+
+function finishTitleEdit(titleBox, finalTitle) {
+    const textEl = titleBox.querySelector(".card-title-text");
+    const inputEl = titleBox.querySelector(".card-title-input");
+    if (!textEl || !inputEl) return;
+
+    const cleaned = (finalTitle || "").trim();
+    textEl.textContent = cleaned;
+    inputEl.value = cleaned;
+
+    inputEl.hidden = true;
+    textEl.hidden = false;
+    titleBox.classList.remove("is-editing");
+    titleBox.classList.toggle("is-empty", cleaned === "");
+    titleBox.title = cleaned === "" ? "Clicca per aggiungere un titolo" : cleaned;
+}
+
+function cancelOpenTitleEdits(exceptTitleBox = null) {
+    document.querySelectorAll(".card-title-box.is-editing").forEach(openBox => {
+        if (openBox === exceptTitleBox) return;
+        const card = openBox.closest(".route-card");
+        const index = Number(card?.dataset.routeIndex);
+        const savedTitle = Number.isInteger(index) ? (routeCustomTitles[index] || "") : "";
+        finishTitleEdit(openBox, savedTitle);
+    });
+}
+
+function startTitleEdit(titleBox) {
+    if (titleBox.classList.contains("is-editing")) return;
+
+    cancelOpenTitleEdits(titleBox);
+
+    const textEl = titleBox.querySelector(".card-title-text");
+    const inputEl = titleBox.querySelector(".card-title-input");
+    if (!textEl || !inputEl) return;
+
+    inputEl.value = textEl.textContent.trim();
+    textEl.hidden = true;
+    inputEl.hidden = false;
+    titleBox.classList.add("is-editing");
+    titleBox.classList.remove("is-empty");
+
+    inputEl.focus();
+    inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
 }

@@ -2,6 +2,8 @@
 //          FUNZIONI DI FETCH E FLUSSO
 // =========================================
 
+FAVORITES_BASE_URL = "http://localhost:8000/api/favorites";
+
 function handleBasicCardSelection(routeIndex) {
     if (!savedGoogleRoutes[routeIndex]) return;
 
@@ -81,6 +83,8 @@ async function calculateRoute(placePartenza, placeDestinazione) {
         savedGoogleRoutes = [];
         classifiedRoutesData = [];
         evaluatedRoutesData = [];
+        favoriteRouteKeys = [];
+        routeCustomTitles = [];
         currentMapViewMode = "basic";
 
         if (data.routes && data.routes.length > 0) {
@@ -194,4 +198,258 @@ async function evaluateRouteSurface(routeIndex) {
         evaluatingRouteIndex = null;
         updateMapControlsState();
     }
+}
+
+async function saveDashboardTitleEdit(card, titleBox, routeIndex) {
+    const inputEl = titleBox.querySelector(".card-title-input");
+    if (!inputEl) return;
+
+    const newTitle = inputEl.value.trim();
+    const existingRouteKey = favoriteRouteKeys[routeIndex];
+
+    // Se il percorso è già stato salvato nei preferiti, aggiorna il titolo anche sul backend
+    if (existingRouteKey) {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            showToast("Effettua il login per aggiornare il titolo salvato.", "error");
+            return;
+        }
+
+        try {
+            const response = await fetch(`${FAVORITES_BASE_URL}/${encodeURIComponent(existingRouteKey)}`, {
+                method: "PATCH",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ title: newTitle || null })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status}`);
+            }
+
+            showToast("Titolo aggiornato nei preferiti!", "success");
+        } catch (error) {
+            console.error("Errore durante l'aggiornamento del titolo:", error);
+            showToast("Impossibile aggiornare il titolo sul server.", "error");
+            return;
+        }
+    }
+
+    routeCustomTitles[routeIndex] = newTitle;
+    finishTitleEdit(titleBox, newTitle);
+}
+
+async function toggleFavoriteRoute(routeIndex, card) {
+    const googleRoute = savedGoogleRoutes[routeIndex];
+    if (!googleRoute) return;
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+        showToast("Effettua il login per salvare i percorsi nei preferiti.", "error");
+        return;
+    }
+
+    const existingRouteKey = favoriteRouteKeys[routeIndex];
+
+    // Se è già nei preferiti, lo rimuove
+    if (existingRouteKey) {
+        try {
+            const response = await fetch(`${FAVORITES_BASE_URL}/${encodeURIComponent(existingRouteKey)}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            if (response.status === 401) {
+                showToast("Sessione scaduta. Effettua nuovamente il login.", "error");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(`Errore HTTP ${response.status}`);
+            }
+
+            favoriteRouteKeys[routeIndex] = null;
+            updateFavoriteStarButton(card, false);
+            showToast("Percorso rimosso dai preferiti.", "info");
+        } catch (error) {
+            console.error("Errore rimozione preferito:", error);
+            showToast("Impossibile rimuovere il percorso dai preferiti.", "error");
+        }
+        return;
+    }
+
+    // Se non è ancora nei preferiti, lo salva con i dati attualmente disponibili
+    const classified = classifiedRoutesData[routeIndex];
+    const evaluated = evaluatedRoutesData[routeIndex];
+
+    const startInputVal = document.getElementById("route-start")?.value.trim();
+    const endInputVal = document.getElementById("route-end")?.value.trim();
+
+    const startingPoint =
+        selectedPlacePartenza?.formatted_address ||
+        selectedPlacePartenza?.name ||
+        startInputVal ||
+        "Partenza";
+
+    const destinationPoint =
+        selectedPlaceDestinazione?.formatted_address ||
+        selectedPlaceDestinazione?.name ||
+        endInputVal ||
+        "Destinazione";
+
+    const durationSec = googleRoute.duration
+        ? parseInt(String(googleRoute.duration).replace("s", ""), 10)
+        : 0;
+
+    let details = null;
+    if (evaluated || classified) {
+        details = {
+            coverage: evaluated?.coverage ?? null,
+            critical_m: evaluated?.critical_m ?? null,
+            unrated_m: evaluated?.unrated_m ?? null,
+            distance_by_road_type:
+                evaluated?.distance_by_road_type ?? classified?.distance_by_road_type ?? null,
+            distance_by_non_classified_segments:
+                classified?.distance_by_non_classified_segments ?? null,
+            distance_by_surface: evaluated?.distance_by_surface ?? null,
+            classified_segments:
+                evaluated?.classified_segments ?? classified?.classified_segments ?? null
+        };
+    }
+
+    const requestBody = {
+        title: (routeCustomTitles[routeIndex] || "").trim(),
+        starting_point: startingPoint,
+        destination_point: destinationPoint,
+        duration: Number.isNaN(durationSec) ? 0 : durationSec,
+        distance: googleRoute.distanceMeters || 0,
+        polyline: googleRoute.polyline.encodedPolyline,
+        quality_score: evaluated?.quality_score ?? null,
+        details: details
+    };
+
+    try {
+        const response = await fetch(`${FAVORITES_BASE_URL}/`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        if (response.status === 401) {
+            showToast("Sessione scaduta. Effettua nuovamente il login.", "error");
+            return;
+        }
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.detail || `Errore HTTP ${response.status}`);
+        }
+
+        favoriteRouteKeys[routeIndex] = data.route_key;
+        updateFavoriteStarButton(card, true);
+        showToast("Percorso salvato nei preferiti!", "success");
+    } catch (error) {
+        console.error("Errore salvataggio preferito:", error);
+        showToast(error.message || "Impossibile salvare il percorso nei preferiti.", "error");
+    }
+}
+
+async function loadFavoriteRouteInDashboard(route_key){
+    const token = localStorage.getItem("token");
+    if (!token) {
+        showToast("Effettua il login per salvare i percorsi nei preferiti.", "error");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${FAVORITES_BASE_URL}/${encodeURIComponent(route_key)}`, {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+            }
+        });
+
+        if (response.status === 401) {
+            showToast("Sessione scaduta. Effettua nuovamente il login.", "error");
+            return;
+        }
+
+        const fav = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(fav.detail || `Errore HTTP ${response.status}`);
+        }
+        const details = fav.details || {};
+
+        savedGoogleRoutes = [{ polyline: { encodedPolyline: fav.polyline }, distanceMeters: fav.distance, duration: fav.duration != null ? `${fav.duration}s` : null}];
+
+        favoriteRouteKeys = [fav.route_key];
+        routeCustomTitles = [fav.title || ""];
+
+        classifiedRoutesData = [{
+            route_id: fav.route_key,
+            classified_segments: details.classified_segments || [],
+            distance_by_road_type: details.distance_by_road_type || {},
+            distance_by_non_classified_sements: details.distance_by_non_classified_segments || 0,
+        }];
+
+        const isEvaluated =
+            fav.quality_score != null ||
+            details.coverage != null ||
+            details.distance_by_surface != null;
+
+        evaluatedRoutesData = isEvaluated ? [{
+            polyline: fav.polyline,
+            distance_m: fav.distance,
+            duration_s: fav.duration,
+            quality_score: fav.quality_score,
+            coverage: details.coverage ?? 0,
+            critical_m: details.critical_m ?? 0,
+            unrated_m: details.unrated_m ?? 0,
+            distance_by_road_type: details.distance_by_road_type || {},
+            distance_by_surface: details.distance_by_surface || {},
+            classified_segments: details.classified_segments || [],
+        }] : [];
+
+        let elemInputStart = document.getElementById("route-start");
+        let elemInputEnd = document.getElementById("route-end");
+
+        elemInputStart.value = fav.starting_point;
+        elemInputEnd.value = fav.destination_point;
+
+        renderRoutesCards(savedGoogleRoutes);
+        updateCardWithClassification(0, classifiedRoutesData[0]);
+        if (evaluatedRoutesData.length > 0) {
+            updateCardWithEvaluation(0, evaluatedRoutesData[0]);
+        }
+
+        selectedRouteIndex = 0;
+        highlightSelectedCard(0);
+
+        if(evaluatedRoutesData.length > 0){
+            setMapViewMode("quality");
+        }
+        else if(classifiedRoutesData[0]?.classified_segments?.length > 0){
+            setMapViewMode("road_type");
+        }else{
+            showSingleBasicRoute(0);
+        }
+
+        fitMapAndPlaceMarkers(savedGoogleRoutes[0]);
+        updateClearButtonVisibility();
+
+        showToast("Caricamento del percorso effettuato con successo.", "success");
+    } catch (error) {
+        console.error("Errore salvataggio preferito:", error);
+        showToast(error.message || "Impossibile salvare il percorso nei preferiti.", "error");
+    }
+
 }

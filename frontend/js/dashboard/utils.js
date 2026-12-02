@@ -29,6 +29,15 @@ function showToast(messaggio, tipo = "info") {
 //          FUNZIONI DI UTILITA'
 // =========================================
 
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function clearMap() {
     basicPolylines.forEach(elem => elem.setMap(null));
     detailedSegments.forEach(elem => elem.setMap(null));
@@ -36,9 +45,51 @@ function clearMap() {
     detailedSegments = [];
 }
 
+function decodeEncodedPolylineJS(encoded) {
+    const points = [];
+    let index = 0;
+    let lat = 0;
+    let lng = 0;
+
+    while (index < encoded.length) {
+        let b;
+        let shift = 0;
+        let result = 0;
+        do {
+            b = encoded.charCodeAt(index++) - 63;
+            result |= (b & 0x1f) << shift;
+            shift += 5;
+        } while (b >= 0x20);
+        lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+        shift = 0;
+        result = 0;
+        do {
+            b = encoded.charCodeAt(index++) - 63;
+            result |= (b & 0x1f) << shift;
+            shift += 5;
+        } while (b >= 0x20);
+        lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+        points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+    }
+
+    return points;
+}
+
 function decodePolylineFromRoute(route) {
-    const encodedPolyline = route.polyline.encodedPolyline;
-    return google.maps.geometry.encoding.decodePath(encodedPolyline);
+    const encodedPolyline =
+        typeof route?.polyline === "string"
+            ? route.polyline
+            : route?.polyline?.encodedPolyline;
+
+    if (!encodedPolyline) return [];
+
+    if (typeof google !== "undefined" && google.maps?.geometry?.encoding) {
+        return google.maps.geometry.encoding.decodePath(encodedPolyline);
+    }
+
+    return decodeEncodedPolylineJS(encodedPolyline);
 }
 
 function getSegmentColor(score) {
@@ -86,8 +137,12 @@ function formatDistance(meters) {
 }
 
 function formatDuration(durationStr) {
-    if (!durationStr) return "N/D";
-    const secondi = parseInt(durationStr.replace("s", ""), 10);
+    if (durationStr == null || durationStr === "") return "N/D";
+    const secondi =
+        typeof durationStr === "string"
+            ? parseInt(durationStr.replace("s", ""), 10)
+            : Number(durationStr);
+    if (Number.isNaN(secondi)) return "N/D";
     const ore = Math.floor(secondi / 3600);
     const minuti = Math.floor((secondi % 3600) / 60);
     return ore > 0 ? `${ore}h ${minuti}m` : `${minuti} min`;
@@ -156,14 +211,19 @@ function mergeAdjacentSegmentsByRoadType(segments) {
 // =========================================
 
 function formatLatLngPoint(latLngPoint) {
-    const lat = latLngPoint.lat().toFixed(5);
-    const lng = latLngPoint.lng().toFixed(5);
+    const latVal = typeof latLngPoint.lat === "function" ? latLngPoint.lat() : latLngPoint.lat;
+    const lngVal = typeof latLngPoint.lng === "function" ? latLngPoint.lng() : latLngPoint.lng;
 
-    return `${lat},${lng}`;
+    return `${Number(latVal).toFixed(5)},${Number(lngVal).toFixed(5)}`;
 }
 
 function buildGoogleMapsRouteUrl(googleRoute, maxWaypoints = 9) {
-    if (!googleRoute?.polyline?.encodedPolyline) {
+    const encodedPolyline =
+        typeof googleRoute?.polyline === "string"
+            ? googleRoute.polyline
+            : googleRoute?.polyline?.encodedPolyline;
+
+    if (!encodedPolyline) {
         return "#";
     }
 

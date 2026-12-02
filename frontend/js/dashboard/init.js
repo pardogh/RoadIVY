@@ -35,6 +35,8 @@ function resetDashboardState() {
     savedGoogleRoutes = [];
     classifiedRoutesData = [];
     evaluatedRoutesData = [];
+    favoriteRouteKeys = [];
+    routeCustomTitles = [];
     selectedPlacePartenza = null;
     selectedPlaceDestinazione = null;
     currentMapViewMode = "basic";
@@ -49,6 +51,8 @@ function resetDashboardState() {
         elemRouteResultsGrid.innerHTML =
             '<p style="color: var(--color-asphalt-medium);">Inserisci partenza e destinazione per visualizzare le rotte disponibili.</p>';
     }
+
+    window.history.replaceState({}, "", "dashboard.html");
 
     updateClearButtonVisibility();
 }
@@ -122,7 +126,49 @@ document.getElementById("btn-my-location").addEventListener("click", () => {
 });
 
 if (elemRouteResultsGrid) {
-    elemRouteResultsGrid.addEventListener("click", (event) => {
+    elemRouteResultsGrid.addEventListener("click", async (event) => {
+        const routeCard = event.target.closest(".route-card");
+
+        // Conferma modifica titolo (icona check)
+        const confirmTitleBtn = event.target.closest(".btn-confirm-title");
+        if (confirmTitleBtn && routeCard) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const titleBox = confirmTitleBtn.closest(".card-title-box");
+            const index = Number(routeCard.dataset.routeIndex);
+            if (titleBox) {
+                await saveDashboardTitleEdit(routeCard, titleBox, index);
+            }
+            return;
+        }
+
+        // Click sulla barra del titolo per iniziare a scrivere
+        const titleBox = event.target.closest(".card-title-box");
+        if (titleBox) {
+            event.stopPropagation();
+            if (!isLoggedIn()) {
+                showToast("Effettua il login per modificare o salvare una card.", "error");
+                return;
+            }
+            startTitleEdit(titleBox);
+            return;
+        }
+
+        // Qualsiasi click fuori dalla barra titolo chiude eventuali titoli aperti
+        cancelOpenTitleEdits();
+
+        // Click sulla stella per salvare/rimuovere dai preferiti
+        const heartBtn = event.target.closest(".heart-btn");
+        if (heartBtn && routeCard) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const index = Number(routeCard.dataset.routeIndex);
+            await toggleFavoriteRoute(index, routeCard);
+            return;
+        }
+
         const analyzeBtn = event.target.closest(".btn-view-route");
         if (analyzeBtn) {
             const index = Number(analyzeBtn.dataset.routeIndex);
@@ -154,13 +200,37 @@ if (elemRouteResultsGrid) {
             return;
         }
 
-        const routeCard = event.target.closest(".route-card");
         if (routeCard) {
             const index = Number(routeCard.dataset.routeIndex);
             handleBasicCardSelection(index);
         }
     });
+
+    elemRouteResultsGrid.addEventListener("keydown", async (event) => {
+        const inputEl = event.target.closest(".card-title-input");
+        if (!inputEl) return;
+
+        const titleBox = inputEl.closest(".card-title-box");
+        const card = inputEl.closest(".route-card");
+        if (!titleBox || !card) return;
+
+        const index = Number(card.dataset.routeIndex);
+
+        if (event.key === "Enter") {
+            event.preventDefault();
+            await saveDashboardTitleEdit(card, titleBox, index);
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            finishTitleEdit(titleBox, routeCustomTitles[index] || "");
+        }
+    });
 }
+
+document.addEventListener("click", (event) => {
+    if (!event.target.closest(".card-title-box")) {
+        cancelOpenTitleEdits();
+    }
+});
 
 if (elemMapViewControls) {
     elemMapViewControls.addEventListener("click", (event) => {
@@ -298,6 +368,11 @@ function initMap() {
     });
 
     updateClearButtonVisibility();
+
+    const favoriteKey = new URLSearchParams(window.location.search).get("favorite");
+    if(favoriteKey){
+        loadFavoriteRouteInDashboard(favoriteKey);
+    }
 }
 
 window.initMap = initMap;
