@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import String, Integer, Float, Date, DateTime, BigInteger, Text, ForeignKey, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from geoalchemy2 import Geometry
+from geoalchemy2 import Geometry, Geography
 from app.db.session import Base
 
 class ClassifiedSegmentModel(Base):
@@ -50,3 +50,15 @@ class SavedRouteModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["UserModel"] = relationship("UserModel", back_populates="routes")
+
+class PoiModel(Base):
+    __tablename__ = 'pois'
+
+    poi_key: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[Optional[str]]
+    category: Mapped[str] = mapped_column(String, index=True)
+    subcategory: Mapped[Optional[str]] = mapped_column(String)
+    brand: Mapped[Optional[str]] = mapped_column(String)
+    opening_hours: Mapped[Optional[str]] = mapped_column(String)
+    geom: Mapped[str] = mapped_column(Geography(geometry_type="POINT", srid=4326, spatial_index=True), nullable=False)
+    

@@ -1,7 +1,6 @@
 from app.models import RouteSummary, SegmentTuple
 from app.schemas.route import RouteSummaryResponse
-from app.schemas.segment import ClassifiedSegmentResponse, BasicSegmentResponse
-from app.schemas.segment import CoordSchema
+from app.schemas.segment import ClassifiedSegmentResponse, BasicSegmentResponse, CoordSchema
 
 def map_summary_to_routeSummaryResponse(summary: RouteSummary) -> RouteSummaryResponse:
     classified_responses = []

@@ -7,13 +7,12 @@ services:
     volumes: 
       - ./valhalla_data:/custom_files 
     environment:
-      - tile_urls=https://download.geofabrik.de/europe/italy/nord-est-latest.osm.pbf
+      - tile_urls=https://download.geofabrik.de/europe/italy/nord-est-latest.osm.pbf https://download.geofabrik.de/europe/italy/nord-ovest-latest.osm.pbf
       - use_tiles_ignore_pbf=True
       - build_elevation=False
       - build_admins=True
       - build_time_zones=True
-      - server_threads=2
-    
+      - server_threads=2    
   db:
     image: postgis/postgis:16-3.4
     container_name: pgis 

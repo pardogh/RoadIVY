@@ -115,3 +115,20 @@ class RouteClassificationResponse(BaseModel):
     distance_by_non_classified_segments: float = Field(
         ..., description="Distanza totale in metri dei segmenti non classificati(da valhalla)"
     )
+
+class PoisRequest(BaseModel):
+    polyline: str
+    categories: list[str]
+    radius_m: float = Field(default=500.0, ge=50, le=5000)
+    limit: int = Field(default=100, ge=1, le=300)
+
+class PoisResponse(BaseModel):
+    poi_key: str
+    name: Optional[str] = None
+    category: str
+    subcategory: Optional[str] = None
+    brand: Optional[str] = None
+    opening_hours: Optional[str] = None
+    lat: float
+    lng: float
+    distance_m: float

@@ -8,7 +8,7 @@ body.favorites-page {
     flex-direction: column;
     background-image:
         linear-gradient(rgba(160, 191, 223, 0.72), rgba(194, 212, 231, 0.8)),
-        url('../assets/images/ivy_background.png');
+        url('../assets/images/ivy_background.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

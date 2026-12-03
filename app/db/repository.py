@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Session 
 from geoalchemy2.elements import WKTElement
-from app.models import ClassifiedSegment
+from app.models import ClassifiedSegment, Coord
 from app.db.schema import ClassifiedSegmentModel, UserModel, SavedRouteModel
 from app.schemas import *
 from typing import Optional
+from sqlalchemy import text
 
 # ==================== GESTIONE CACHE SEGMENTI ====================
 
@@ -149,3 +150,99 @@ def update_user_saved_route(session: Session, user_id: str, route_key: str, new_
     session.commit()
     session.refresh(route)
     return route
+
+# ==================== GESTIONE POIS ====================
+
+def get_pois_along_route(
+    session: Session,
+    points_list: list[Coord],
+    categories: list[str],
+    radius_m: float = 500.0,
+    limit: int = 100,
+) -> list[dict]:
+    if len(points_list) < 2 or not categories:
+        return []
+
+    wkt_coords = ", ".join(f"{lon} {lat}" for lat, lon in points_list) # lat, lon => lon lat 
+    route_wkt = f"SRID=4326;LINESTRING({wkt_coords})"
+
+    per_category_limit = max(1, (limit + len(categories) - 1) // len(categories))
+
+    query = text("""
+        WITH route_line AS (
+            SELECT ST_Simplify(ST_GeomFromEWKT(:route_wkt), 0.0002)::geography AS geog
+        ),
+        ranked_pois AS (
+            SELECT
+                p.poi_key,
+                p.name,
+                p.category,
+                p.subcategory,
+                p.brand,
+                p.opening_hours,
+                ST_Y(p.geom::geometry) AS lat,
+                ST_X(p.geom::geometry) AS lng,
+                ROUND(ST_Distance(p.geom, r.geog)::numeric, 1) AS distance_m,
+                ROW_NUMBER() OVER (
+                    PARTITION BY p.category
+                    ORDER BY ST_Distance(p.geom, r.geog) ASC
+                ) AS cat_rank
+            FROM pois p
+            CROSS JOIN route_line r
+            WHERE p.category = ANY(:categories)
+              AND ST_DWithin(p.geom, r.geog, :radius_m)
+        )
+        SELECT
+            poi_key,
+            name,
+            category,
+            subcategory,
+            brand,
+            opening_hours,
+            lat,
+            lng,
+            distance_m
+        FROM ranked_pois
+        WHERE cat_rank <= :per_category_limit
+        ORDER BY distance_m ASC
+        LIMIT :limit
+    """)
+
+
+    rows = session.execute(
+        query,
+        {
+            "route_wkt": route_wkt,
+            "categories": categories,
+            "radius_m": radius_m,
+            "per_category_limit": per_category_limit,
+            "limit": limit,
+        },
+    ).mappings().all()
+
+    return [dict(row) for row in rows]
+
+
+"""
+    La query è composta nel seguente modo:
+
+    Route line rappresenta l'intero percorso su cui viene eseguita la query, la teniamo come variabile temporanea
+    in quanto ricalcolarla ogni volta richiederebbe tempo. Viene costruita come un oggetto geometry:
+    - route_wkt è la stringa che arriva da python con all'interno SRID=4326;LINESTRING(10.7912 45.1564, 10.7930 45.1580, 10.7955 45.1601,
+        lo srid rappresenta un codice identificativo che permette a postGIS di riconoscere i valori della LINESTRING 
+        come gradi GPS. In particolare quel codice è inerente allo standard WGS84(lo stesso del GPS)
+    - ST_GeomFromEWKT(:route_wkt) converte la stringa in un oggetto geometry
+    - ST_Simplify(..., 0.00002) semplifica la linea eliminando i vertici superflui tramite algoritmo Douglas-Peucker
+        , in pratica serve per diminuire il numero di punti che rappresentano la linea, così non vengono eseguite query su due punti 
+        molto vicini che darebbero pressochè lo stesso risultato
+    - ::geography trasforma la linea da geometry a geography, in sostanza invece di essere intesa come una serie di 
+        coordinate sul piano cartesiano(Poiché 1 grado di longitudine cambia lunghezza man mano che ti sposti dall'Equatore ai Poli, 
+        misurare aree o distanze con GEOMETRY su scala globale o nazionale produce errori enormi 
+        a meno di non riproiettare prima i dati in un sistema metrico locale, come l'UTM) viene rappresentato su un ellissoide,
+        cosa che rende i calcoli più complicati(trigonometrici), ma restituisce risultati ottimali e precisi
+
+    Viene selezionati ogni singolo POI che ha coordinate rientranti in un raggio di x metri attorno a uno dei 
+    punti che compongono route_line. Infine viene incrociato alla lista di categorie richieste e messo in ordine per distanza
+    dal punto facente parte del per
+    
+"""

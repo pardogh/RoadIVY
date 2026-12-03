@@ -7,20 +7,24 @@ body.dashboard-page {
     flex-direction: column;
     background-image:
         linear-gradient(rgba(160, 191, 223, 0.72), rgba(194, 212, 231, 0.8)),
-        url('../assets/images/ivy_background.png');
+        url('../assets/images/ivy_background.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 .dashboard-main {
     max-width: 1400px; /* Più largo delle altre pagine per dare spazio alla mappa */
     margin: 0 auto;
-    padding: 1.5rem;
+    padding: 1.25rem 1.5rem 2rem;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1rem;
     flex: 1;
     width: 100%;
 }
@@ -32,9 +36,9 @@ body.dashboard-page {
     display: flex;
     gap: 1.5rem;
     align-items: stretch;
-    /* Imposta un'altezza fissa/fluida per costringere la mappa a riempire lo schermo */
-    height: 65vh; 
-    min-height: 550px;
+    /* Riempie bene la prima schermata così le schede sotto non sbucano sul fondo */
+    height: calc(100vh - 155px);
+    min-height: 560px;
 }
 
 /* --- Sidebar --- */
@@ -43,9 +47,97 @@ body.dashboard-page {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-    overflow-y: auto; /* Permette lo scroll se ci sono molti POI */
-    padding-right: 0.5rem;
+    justify-content: center; /* Centra verticalmente i blocchi rispetto alla mappa */
+    gap: 0.85rem;
+    overflow: visible; /* Permette al pannello POI in sovraimpressione di uscire sopra la mappa */
+    position: relative;
+    z-index: 25;
+}
+
+/* --- Hint grafico di scorrimento verso le schede percorso --- */
+.scroll-hint-bar {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.95rem;
+    margin-bottom: 0.75rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    color: var(--color-asphalt-dark, #1e293b);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.scroll-hint-bar:hover {
+    background: #ffffff;
+    border-color: var(--color-primary-blue, #0284c7);
+    color: var(--color-primary-blue, #0284c7);
+    transform: translateY(1px);
+}
+
+.scroll-hint-arrow {
+    width: 15px;
+    height: 15px;
+    animation: scrollHintBounce 1.8s ease-in-out infinite;
+}
+
+@keyframes scrollHintBounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(3px); }
+}
+
+/* Frecce laterali discrete ai bordi sinistro e destro della pagina */
+.side-scroll-hint {
+    position: fixed;
+    bottom: 2.25rem;
+    z-index: 20;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    color: var(--color-asphalt-dark, #334155);
+    opacity: 0.45;
+    transition: opacity 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.side-scroll-left  { left: 1.25rem; }
+.side-scroll-right { right: 1.25rem; }
+
+.side-scroll-hint svg {
+    width: 18px;
+    height: 18px;
+    animation: scrollHintBounce 2.2s ease-in-out infinite;
+}
+
+.side-scroll-hint:hover {
+    opacity: 0.95;
+    background: rgba(255, 255, 255, 0.95);
+    border-color: var(--color-primary-blue, #0284c7);
+    color: var(--color-primary-blue, #0284c7);
+    transform: translateY(2px);
+}
+
+.side-scroll-hint.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Nasconde le frecce laterali su schermi dove non c'è margine ai lati */
+@media (max-width: 1280px) {
+    .side-scroll-hint {
+        display: none;
+    }
 }
 
 /* Nasconde la scrollbar antiestetica su webkit, mantenendo lo scroll */
@@ -78,15 +170,8 @@ body.dashboard-page {
 }
 
 /* Spaziatura specifica per i form di ricerca nella sidebar */
-.search-block .input-group {
-    margin-bottom: 1rem;
-}
-
-.search-block .btn-primary {
-    margin-top: 0.5rem;
-}
-
-.search-block{
+.search-block {
+    padding: 1.05rem 1.25rem;
     background-image:
         linear-gradient(rgba(149, 154, 168, 0.6), rgba(170, 175, 185, 0.7)), 
         url('../assets/images/search_bars_compass_image_background.jpg');
@@ -95,33 +180,378 @@ body.dashboard-page {
     background-attachment: local;
 }
 
-/* --- Filtri POI --- */
+.search-block .section-title-wrapper {
+    margin-bottom: 0.75rem;
+}
+
+.search-block .input-group {
+    margin-bottom: 0.65rem;
+    gap: 0.25rem;
+}
+
+.search-block .input-group label {
+    font-size: 0.95rem;
+}
+
+.search-block .input-group input {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.95rem;
+}
+
+.search-block .input-with-icon input {
+    padding-right: 2.4rem;
+}
+
+.search-block .search-path-wrapper {
+    margin-top: 0.85rem;
+}
+
+.search-block .btn-primary {
+    margin-top: 0;
+}
+
+/* --- Blocco POI: distanza e pulisci visibili + categorie in sovraimpressione --- */
+.poi-block {
+    position: relative;
+    padding: 0.95rem 1.15rem;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.poi-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.poi-block-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.poi-trigger-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--gradient-earth-soft, rgba(2, 132, 199, 0.12));
+    color: var(--color-primary-blue, #0284c7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.poi-trigger-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.poi-block h3 {
+    font-size: 1.05rem;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.poi-trigger-subtitle {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--color-asphalt-medium, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.poi-count-badge {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--color-primary-blue, #0284c7);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.poi-count-badge[hidden] {
+    display: none;
+}
+
+/* Wrapper trigger categorie + popover flottante */
+.poi-categories-wrapper {
+    position: relative;
+}
+
+.poi-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.poi-categories-wrapper:hover .poi-trigger,
+.poi-categories-wrapper.is-open .poi-trigger {
+    background: #eff6ff;
+    border-color: var(--color-primary-blue, #0284c7);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.poi-selected-summary {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-asphalt-dark, #1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.poi-trigger-arrow {
+    width: 17px;
+    height: 17px;
+    color: #64748b;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.poi-categories-wrapper:hover .poi-trigger-arrow,
+.poi-categories-wrapper.is-open .poi-trigger-arrow {
+    color: var(--color-primary-blue, #0284c7);
+    transform: translateX(3px);
+}
+
+/* Pannello flottante categorie in sovraimpressione sopra la mappa (asse Z) */
+.poi-popover {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    width: 265px;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(8px);
+    border-radius: var(--radius-md, 12px);
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.26), 0 6px 14px -4px rgba(15, 23, 42, 0.12);
+    padding: 0.9rem 1rem;
+    z-index: 60;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-6px, -50%);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+/* Ponte invisibile tra trigger e popover */
+.poi-popover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -18px;
+    width: 18px;
+    height: 100%;
+}
+
+.poi-categories-wrapper:hover .poi-popover,
+.poi-categories-wrapper:focus-within .poi-popover,
+.poi-categories-wrapper.is-open .poi-popover {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+}
+
+.poi-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.poi-popover-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+}
+
+.poi-clear-btn-full {
+    width: 100%;
+    padding: 0.42rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid #fca5a5;
+    background: #fef2f2;
+    color: #dc2626;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.poi-clear-btn-full:hover:not(:disabled) {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.poi-clear-btn-full:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+}
+
 .poi-filters {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 0.45rem;
 }
 
-.poi-filters label {
+.poi-option {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 0.95rem;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 0.88rem;
+    font-weight: 500;
     color: var(--color-asphalt-dark);
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.poi-filters label:hover {
-    color: var(--color-primary-blue);
+.poi-option:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
 }
 
-/* Stile per le checkbox native */
-.poi-filters input[type="checkbox"] {
-    width: 1.1rem;
-    height: 1.1rem;
+.poi-option input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
     accent-color: var(--color-primary-blue);
     cursor: pointer;
+    flex-shrink: 0;
+}
+
+.poi-cat-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.poi-cat-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.poi-cat-gas .poi-cat-icon      { background-color: #ea580c; }
+.poi-cat-food .poi-cat-icon     { background-color: #d97706; }
+.poi-cat-mechanic .poi-cat-icon { background-color: #475569; }
+.poi-cat-culture .poi-cat-icon  { background-color: #7c3aed; }
+.poi-cat-nature .poi-cat-icon   { background-color: #16a34a; }
+
+.poi-radius-control {
+    margin-top: 0.15rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.poi-radius-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.poi-radius-header strong {
+    color: var(--color-primary-blue, #0284c7);
+    font-variant-numeric: tabular-nums;
+}
+
+#poi-radius-slider {
+    width: 100%;
+    accent-color: var(--color-primary-blue, #0284c7);
+    cursor: pointer;
+}
+
+.poi-radius-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #94a3b8;
+}
+
+/* InfoWindow POI sulla mappa */
+.poi-infowindow {
+    max-width: 240px;
+    font-family: var(--font-sans, sans-serif);
+    color: #0f172a;
+    line-height: 1.4;
+}
+
+.poi-infowindow-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.35rem;
+}
+
+.poi-infowindow-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+}
+
+.poi-infowindow-meta {
+    font-size: 0.8rem;
+    color: #475569;
+    margin: 0.15rem 0;
+}
+
+.poi-infowindow-link {
+    display: inline-block;
+    margin-top: 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0284c7;
+    text-decoration: none;
+}
+
+.poi-infowindow-link:hover {
+    text-decoration: underline;
 }
 
 /* --- Mappa --- */
@@ -222,6 +652,28 @@ body.dashboard-page {
     /* La mappa prende un'altezza fissa su mobile */
     .dashboard-map-wrapper {
         height: 450px; 
+    }
+
+    /* Su schermi medi/piccoli il pannello POI si apre sotto il blocco */
+    .poi-popover {
+        left: 0;
+        bottom: auto;
+        top: calc(100% + 8px);
+        width: 100%;
+        transform: translateY(-6px);
+    }
+
+    .poi-popover::before {
+        top: -12px;
+        left: 0;
+        width: 100%;
+        height: 12px;
+    }
+
+    .poi-categories-wrapper:hover .poi-popover,
+    .poi-categories-wrapper:focus-within .poi-popover,
+    .poi-categories-wrapper.is-open .poi-popover {
+        transform: translateY(0);
     }
 }
 

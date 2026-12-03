@@ -241,3 +241,97 @@ function fitMapAndPlaceMarkers(googleRoute) {
     path.forEach(pt => bounds.extend(pt));
     map.fitBounds(bounds);
 }
+
+
+//==========================================
+//     MARKER POI VETTORIALI SULLA MAPPA
+// =========================================
+
+function buildPoiPinIcon(category) {
+    const cfg = POI_CATEGORY_CONFIG[category] || {
+        label: "POI",
+        color: "#0284c7",
+        iconSvg: `<circle cx="12" cy="12" r="4" fill="#ffffff"/>`
+    };
+
+    const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
+            <path d="M18 2C9.7 2 3 8.7 3 17c0 10.2 12.6 22.8 14.3 24.4a1 1 0 0 0 1.4 0C20.4 39.8 33 27.2 33 17 33 8.7 26.3 2 18 2z" fill="${cfg.color}" stroke="#ffffff" stroke-width="2"/>
+            <g transform="translate(6, 5)">${cfg.iconSvg}</g>
+        </svg>
+    `.trim();
+
+    return {
+        url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+        scaledSize: new google.maps.Size(34, 42),
+        anchor: new google.maps.Point(17, 41)
+    };
+}
+
+function clearPoiMarkers() {
+    poiMarkers.forEach(marker => marker.setMap(null));
+    poiMarkers = [];
+    if (poiInfoWindow) {
+        poiInfoWindow.close();
+    }
+}
+
+function drawPoiMarkers(pois) {
+    clearPoiMarkers();
+    if (!map || !Array.isArray(pois) || pois.length === 0) return;
+
+    if (!poiInfoWindow) {
+        poiInfoWindow = new google.maps.InfoWindow();
+    }
+
+    pois.forEach(poi => {
+        if (poi.lat == null || poi.lng == null) return;
+
+        const cfg = POI_CATEGORY_CONFIG[poi.category] || {
+            label: poi.category || "POI",
+            color: "#0284c7"
+        };
+
+        const title = poi.name || poi.brand || cfg.label;
+        const marker = new google.maps.Marker({
+            map: map,
+            position: { lat: Number(poi.lat), lng: Number(poi.lng) },
+            title: title,
+            icon: buildPoiPinIcon(poi.category),
+            zIndex: 50
+        });
+
+        marker.addListener("click", () => {
+            const subLabel = poi.subcategory
+                ? escapeHtml(String(poi.subcategory).replace(/_/g, " "))
+                : "";
+            const brandHtml =
+                poi.brand && poi.brand !== poi.name
+                    ? `<p class="poi-infowindow-meta"><strong>Brand:</strong> ${escapeHtml(poi.brand)}</p>`
+                    : "";
+            const hoursHtml = poi.opening_hours
+                ? `<p class="poi-infowindow-meta"><strong>Orari:</strong> ${escapeHtml(poi.opening_hours)}</p>`
+                : "";
+            const distHtml =
+                poi.distance_m != null
+                    ? `<p class="poi-infowindow-meta"><strong>Distanza dal percorso:</strong> ${formatDistance(poi.distance_m)}</p>`
+                    : "";
+            const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${poi.lat},${poi.lng}`)}`;
+
+            poiInfoWindow.setContent(`
+                <div class="poi-infowindow">
+                    <span class="poi-infowindow-badge" style="background-color: ${cfg.color};">${escapeHtml(cfg.label)}</span>
+                    <h4 class="poi-infowindow-title">${escapeHtml(title)}</h4>
+                    ${subLabel ? `<p class="poi-infowindow-meta">${subLabel}</p>` : ""}
+                    ${brandHtml}
+                    ${distHtml}
+                    ${hoursHtml}
+                    <a class="poi-infowindow-link" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">Apri su Google Maps →</a>
+                </div>
+            `);
+            poiInfoWindow.open({ anchor: marker, map: map });
+        });
+
+        poiMarkers.push(marker);
+    });
+}

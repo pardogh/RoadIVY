@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.route import RouteSummaryResponse, RouteClassificationResponse, RouteClassifyRequest
+from app.schemas.route import RouteSummaryResponse, RouteClassificationResponse, RouteClassifyRequest, PoisRequest, PoisResponse
 from app.models import GoogleMapsRoute, CachedRouteData
+from app.db.repository import get_pois_along_route
 
 from app.services import route_cache
 from app.services.route_classifier import classify_road_segments
@@ -92,4 +93,24 @@ def evaluate_route_surface(
     summary = evaluate_road(route=cached.route,pairs=cached.pairs, cache_dict=cached.cache_dict, db=db)
 
     return map_summary_to_routeSummaryResponse(summary)
-    
+
+@router.post('/pois', response_model=list[PoisResponse])
+def get_pois(
+    payload: PoisRequest,
+    db: Session = Depends(get_db)
+):  
+    points_list = []
+
+    try:
+        points_list = poly_lib.decode(payload.polyline, precision=5)
+    except (IndexError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid polyline format")
+
+    return get_pois_along_route(
+        session=db,
+        points_list=points_list,
+        categories=payload.categories,
+        radius_m=payload.radius_m,
+        limit=payload.limit
+    )
+    # TODO: implementare richiesta tramite query db, return dati diretto grazie a traduzione pydantic

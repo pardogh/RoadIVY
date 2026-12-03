@@ -2,8 +2,6 @@
 //          FUNZIONI DI FETCH E FLUSSO
 // =========================================
 
-FAVORITES_BASE_URL = "http://localhost:8000/api/favorites";
-
 function handleBasicCardSelection(routeIndex) {
     if (!savedGoogleRoutes[routeIndex]) return;
 
@@ -79,6 +77,7 @@ async function calculateRoute(placePartenza, placeDestinazione) {
         }
 
         clearMap();
+        clearPoiMarkers();
         hideMapOverlays();
         savedGoogleRoutes = [];
         classifiedRoutesData = [];
@@ -450,6 +449,58 @@ async function loadFavoriteRouteInDashboard(route_key){
     } catch (error) {
         console.error("Errore salvataggio preferito:", error);
         showToast(error.message || "Impossibile salvare il percorso nei preferiti.", "error");
+    }
+
+}
+
+/**
+ * TODO: Implementa qui la chiamata POST a `${BACKEND_BASE_URL}/pois`
+ *
+ * Parametri ricevuti da triggerPoiSearch() (in init.js):
+ * - polyline: string (encodedPolyline del percorso attivo)
+ * - categories: string[] (es. ["gas", "culture"])
+ * - radiusM: number (raggio in metri, es. 500)
+ * - limit: number (default 100)
+ *
+ * Payload JSON atteso dal backend (PoisRequest):
+ * { polyline, categories, radius_m: radiusM, limit }
+ *
+ * Quando ricevi `pois` (array di PoisResponse):
+ * - Chiama `drawPoiMarkers(pois);` per disegnare i pin vettoriali sulla mappa
+ * - Chiama `updatePoiStatus(`${pois.length} POI trovati`);` per aggiornare la sidebar
+ */
+async function fetchPoisAlongRoute(polyline, categories, radiusM = 500, limit = 100) {
+
+    const requestBody = {
+        polyline: polyline, 
+        categories: categories, 
+        radius_m: radiusM,
+        limit: limit
+    };
+
+    try {
+        const response = await fetch(`${BACKEND_BASE_URL}/pois`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestBody)
+        });
+
+        const pois_response = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(pois_response.detail || `Errore HTTP ${response.status}`);
+        }
+
+        drawPoiMarkers(pois_response);
+        updatePoiStatus(`${pois_response.length} POI trovati`);
+
+        showToast("Fetch dei POIs effettuato con successo", "success");
+    } catch (error) {
+        console.error("Errore durante il fetching dei POIs:", error);
+        showToast(error.message || "Impossibile effettuare il fetching dei POIs", "error");
+        updatePoiStatus("Errore nella ricerca POI");
     }
 
 }

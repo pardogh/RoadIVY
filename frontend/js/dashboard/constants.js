@@ -71,11 +71,41 @@ const SURFACE_TYPE_LABELS = {
     dirt: "Sterrato / Ghiaia"
 };
 
+const POI_CATEGORY_CONFIG = {
+    gas: {
+        label: "Benzinaio",
+        color: "#ea580c",
+        iconSvg: `<path d="M5 19V7a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 13 7v12M13 10h1.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 0 3 0V9.5L16.5 7M7.5 8h3v3h-3zM4 19h10" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+    },
+    food: {
+        label: "Ristorazione",
+        color: "#d97706",
+        iconSvg: `<path d="M7 5v5a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V5M9 5v14M16 5v14M16 5a3 3 0 0 0-2.5 3v4h2.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+    },
+    mechanic: {
+        label: "Officina",
+        color: "#475569",
+        iconSvg: `<path d="M14.2 6.8a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.3-2.3a4.5 4.5 0 0 1-5.9 5.9l-5.2 5.2a1.7 1.7 0 0 1-2.4-2.4l5.2-5.2a4.5 4.5 0 0 1 5.9-5.9z" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
+    },
+    culture: {
+        label: "Cultura & Storia",
+        color: "#7c3aed",
+        iconSvg: `<path d="M5 18h14M6.5 18v-7M10 18v-7M14 18v-7M17.5 18v-7M12 5 4.5 11h15z" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`
+    },
+    nature: {
+        label: "Natura & Outdoor",
+        color: "#16a34a",
+        iconSvg: `<path d="m8.5 6 3.5 6.5 3.5-3.5 4 9H4.5z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+    }
+};
+
 let map;
 let markerPartenza;
 let markerDestinazione;
 let basicPolylines = [];
 let detailedSegments = [];
+let poiMarkers = [];
+let poiInfoWindow = null;
 
 // Array paralleli indicizzati per opzione di percorso (0, 1, 2...)
 let savedGoogleRoutes = [];
@@ -98,6 +128,15 @@ const elemMapLegendTitle = document.getElementById("map-legend-title");
 const elemMapLegendList = document.getElementById("map-legend-list");
 const elemBtnShowAllRoutes = document.getElementById("btn-show-all-routes");
 const elemBtnClearInputs = document.getElementById("btn-clear-inputs");
+const elemPoiBlock = document.getElementById("poi-block");
+const elemPoiCategoriesWrapper = document.getElementById("poi-categories-wrapper");
+const elemPoiTrigger = document.getElementById("poi-trigger");
+const elemPoiSelectedSummary = document.getElementById("poi-selected-summary");
+const elemPoiRadiusSlider = document.getElementById("poi-radius-slider");
+const elemPoiRadiusValue = document.getElementById("poi-radius-value");
+const elemPoiActiveCount = document.getElementById("poi-active-count");
+const elemPoiStatusText = document.getElementById("poi-status-text");
+const elemBtnClearPois = document.getElementById("btn-clear-pois");
 
 let selectedPlacePartenza = null;
 let selectedPlaceDestinazione = null;

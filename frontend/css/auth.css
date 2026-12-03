@@ -9,7 +9,7 @@ body.auth-page {
     /* Overlay alleggerito a 50-60% per uno sfondo meno scuro */
     background-image: 
         linear-gradient(rgba(15, 23, 42, 0.50), rgba(15, 23, 42, 0.60)), 
-        url('../assets/images/auth_background.jpg');
+        url('../assets/images/auth_background.webp');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;

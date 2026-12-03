@@ -20,7 +20,14 @@ function updateClearButtonVisibility() {
 
 function resetDashboardState() {
     clearMap();
+    clearPoiMarkers();
     hideMapOverlays();
+
+    document.querySelectorAll('.poi-filters input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+    });
+    updatePoiSummaryBadges();
+    updatePoiStatus("Passa sopra per filtrare");
 
     if (markerPartenza) {
         markerPartenza.setMap(null);
@@ -246,6 +253,136 @@ if (elemBtnShowAllRoutes) {
     elemBtnShowAllRoutes.addEventListener("click", () => {
         showAllBasicRoutes();
     });
+}
+
+
+//==========================================
+//     CONTROLLI UI FILTRI POI (OVERLAY)
+// =========================================
+
+function getSelectedPoiCategories() {
+    return Array.from(
+        document.querySelectorAll('.poi-filters input[type="checkbox"]:checked')
+    ).map(cb => cb.value);
+}
+
+function getSelectedPoiRadius() {
+    return elemPoiRadiusSlider ? Number(elemPoiRadiusSlider.value) : 500;
+}
+
+function updatePoiStatus(message) {
+    if (elemPoiStatusText) {
+        elemPoiStatusText.textContent = message;
+    }
+}
+
+function updatePoiSummaryBadges() {
+    const selected = getSelectedPoiCategories();
+    const radiusM = getSelectedPoiRadius();
+    const formattedRadius = formatDistance(radiusM);
+
+    if (elemPoiRadiusValue) elemPoiRadiusValue.textContent = formattedRadius;
+
+    if (elemPoiSelectedSummary) {
+        if (selected.length === 0) {
+            elemPoiSelectedSummary.textContent = "Scegli categorie POI";
+        } else {
+            const labels = selected.map(cat => POI_CATEGORY_CONFIG[cat]?.label || cat);
+            elemPoiSelectedSummary.textContent = labels.join(", ");
+        }
+    }
+
+    if (elemPoiActiveCount) {
+        elemPoiActiveCount.textContent = String(selected.length);
+        elemPoiActiveCount.hidden = selected.length === 0;
+    }
+
+    if (elemBtnClearPois) {
+        elemBtnClearPois.disabled = selected.length === 0;
+    }
+}
+
+function triggerPoiSearch() {
+    updatePoiSummaryBadges();
+
+    const categories = getSelectedPoiCategories();
+    if (categories.length === 0) {
+        clearPoiMarkers();
+        updatePoiStatus("Passa sopra per filtrare");
+        return;
+    }
+
+    const activeIndex = selectedRouteIndex !== null ? selectedRouteIndex : 0;
+    const activeRoute = savedGoogleRoutes[activeIndex];
+    const encodedPolyline = activeRoute?.polyline?.encodedPolyline;
+
+    if (!encodedPolyline) {
+        clearPoiMarkers();
+        updatePoiStatus("Calcola prima un percorso");
+        showToast("Calcola o seleziona un percorso prima di filtrare i POI.", "info");
+        return;
+    }
+
+    const radiusM = getSelectedPoiRadius();
+    updatePoiStatus("Ricerca POI in corso...");
+    fetchPoisAlongRoute(encodedPolyline, categories, radiusM);
+}
+
+if (elemPoiTrigger && elemPoiCategoriesWrapper) {
+    elemPoiTrigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const isOpen = elemPoiCategoriesWrapper.classList.toggle("is-open");
+        elemPoiTrigger.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest("#poi-categories-wrapper")) {
+            elemPoiCategoriesWrapper.classList.remove("is-open");
+            elemPoiTrigger.setAttribute("aria-expanded", "false");
+        }
+    });
+}
+
+document.querySelectorAll('.poi-filters input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener("change", () => {
+        triggerPoiSearch();
+    });
+});
+
+if (elemPoiRadiusSlider) {
+    elemPoiRadiusSlider.addEventListener("input", () => {
+        updatePoiSummaryBadges();
+    });
+
+    elemPoiRadiusSlider.addEventListener("change", () => {
+        if (getSelectedPoiCategories().length > 0) {
+            triggerPoiSearch();
+        }
+    });
+}
+
+if (elemBtnClearPois) {
+    elemBtnClearPois.addEventListener("click", () => {
+        document.querySelectorAll('.poi-filters input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+        });
+        clearPoiMarkers();
+        updatePoiSummaryBadges();
+        updatePoiStatus("Passa sopra per filtrare");
+    });
+}
+
+// Nasconde le frecce laterali una volta che l'utente ha già iniziato a scorrere verso le card
+const sideScrollHints = document.querySelectorAll(".side-scroll-hint");
+if (sideScrollHints.length > 0) {
+    window.addEventListener(
+        "scroll",
+        () => {
+            const shouldHide = window.scrollY > 140;
+            sideScrollHints.forEach(el => el.classList.toggle("is-hidden", shouldHide));
+        },
+        { passive: true }
+    );
 }
 
 
