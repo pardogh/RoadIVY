@@ -244,22 +244,107 @@ async function toggleFavoriteRoute(routeIndex, card) {
     const googleRoute = savedGoogleRoutes[routeIndex];
     if (!googleRoute) return;
 
+    const heartBtn = card?.querySelector(".heart-btn");
+    if (heartBtn?.disabled) return;
+
     const token = localStorage.getItem("token");
     if (!token) {
         showToast("Effettua il login per salvare i percorsi nei preferiti.", "error");
         return;
     }
 
-    const existingRouteKey = favoriteRouteKeys[routeIndex];
+    if (heartBtn) heartBtn.disabled = true;
 
-    // Se è già nei preferiti, lo rimuove
-    if (existingRouteKey) {
-        try {
-            const response = await fetch(`${FAVORITES_BASE_URL}/${encodeURIComponent(existingRouteKey)}`, {
-                method: "DELETE",
-                headers: {
-                    "Authorization": `Bearer ${token}`
+    try {
+        const existingRouteKey = favoriteRouteKeys[routeIndex];
+
+        // Se è già nei preferiti, lo rimuove
+        if (existingRouteKey) {
+            try {
+                const response = await fetch(`${FAVORITES_BASE_URL}/${encodeURIComponent(existingRouteKey)}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                });
+
+                if (response.status === 401) {
+                    showToast("Sessione scaduta. Effettua nuovamente il login.", "error");
+                    return;
                 }
+
+                if (!response.ok) {
+                    throw new Error(`Errore HTTP ${response.status}`);
+                }
+
+                favoriteRouteKeys[routeIndex] = null;
+                updateFavoriteStarButton(card, false);
+                showToast("Percorso rimosso dai preferiti.", "info");
+            } catch (error) {
+                console.error("Errore rimozione preferito:", error);
+                showToast("Impossibile rimuovere il percorso dai preferiti.", "error");
+            }
+            return;
+        }
+
+        // Se non è ancora nei preferiti, lo salva con i dati attualmente disponibili
+        const classified = classifiedRoutesData[routeIndex];
+        const evaluated = evaluatedRoutesData[routeIndex];
+
+        const startInputVal = document.getElementById("route-start")?.value.trim();
+        const endInputVal = document.getElementById("route-end")?.value.trim();
+
+        const startingPoint =
+            selectedPlacePartenza?.formatted_address ||
+            selectedPlacePartenza?.name ||
+            startInputVal ||
+            "Partenza";
+
+        const destinationPoint =
+            selectedPlaceDestinazione?.formatted_address ||
+            selectedPlaceDestinazione?.name ||
+            endInputVal ||
+            "Destinazione";
+
+        const durationSec = googleRoute.duration
+            ? parseInt(String(googleRoute.duration).replace("s", ""), 10)
+            : 0;
+
+        let details = null;
+        if (evaluated || classified) {
+            details = {
+                coverage: evaluated?.coverage ?? null,
+                critical_m: evaluated?.critical_m ?? null,
+                unrated_m: evaluated?.unrated_m ?? null,
+                distance_by_road_type:
+                    evaluated?.distance_by_road_type ?? classified?.distance_by_road_type ?? null,
+                distance_by_non_classified_segments:
+                    classified?.distance_by_non_classified_segments ?? null,
+                distance_by_surface: evaluated?.distance_by_surface ?? null,
+                classified_segments:
+                    evaluated?.classified_segments ?? classified?.classified_segments ?? null
+            };
+        }
+
+        const requestBody = {
+            title: (routeCustomTitles[routeIndex] || "").trim(),
+            starting_point: startingPoint,
+            destination_point: destinationPoint,
+            duration: Number.isNaN(durationSec) ? 0 : durationSec,
+            distance: googleRoute.distanceMeters || 0,
+            polyline: googleRoute.polyline.encodedPolyline,
+            quality_score: evaluated?.quality_score ?? null,
+            details: details
+        };
+
+        try {
+            const response = await fetch(`${FAVORITES_BASE_URL}/`, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(requestBody)
             });
 
             if (response.status === 401) {
@@ -267,97 +352,21 @@ async function toggleFavoriteRoute(routeIndex, card) {
                 return;
             }
 
+            const data = await response.json().catch(() => ({}));
+
             if (!response.ok) {
-                throw new Error(`Errore HTTP ${response.status}`);
+                throw new Error(data.detail || `Errore HTTP ${response.status}`);
             }
 
-            favoriteRouteKeys[routeIndex] = null;
-            updateFavoriteStarButton(card, false);
-            showToast("Percorso rimosso dai preferiti.", "info");
+            favoriteRouteKeys[routeIndex] = data.route_key;
+            updateFavoriteStarButton(card, true);
+            showToast("Percorso salvato nei preferiti!", "success");
         } catch (error) {
-            console.error("Errore rimozione preferito:", error);
-            showToast("Impossibile rimuovere il percorso dai preferiti.", "error");
+            console.error("Errore salvataggio preferito:", error);
+            showToast(error.message || "Impossibile salvare il percorso nei preferiti.", "error");
         }
-        return;
-    }
-
-    // Se non è ancora nei preferiti, lo salva con i dati attualmente disponibili
-    const classified = classifiedRoutesData[routeIndex];
-    const evaluated = evaluatedRoutesData[routeIndex];
-
-    const startInputVal = document.getElementById("route-start")?.value.trim();
-    const endInputVal = document.getElementById("route-end")?.value.trim();
-
-    const startingPoint =
-        selectedPlacePartenza?.formatted_address ||
-        selectedPlacePartenza?.name ||
-        startInputVal ||
-        "Partenza";
-
-    const destinationPoint =
-        selectedPlaceDestinazione?.formatted_address ||
-        selectedPlaceDestinazione?.name ||
-        endInputVal ||
-        "Destinazione";
-
-    const durationSec = googleRoute.duration
-        ? parseInt(String(googleRoute.duration).replace("s", ""), 10)
-        : 0;
-
-    let details = null;
-    if (evaluated || classified) {
-        details = {
-            coverage: evaluated?.coverage ?? null,
-            critical_m: evaluated?.critical_m ?? null,
-            unrated_m: evaluated?.unrated_m ?? null,
-            distance_by_road_type:
-                evaluated?.distance_by_road_type ?? classified?.distance_by_road_type ?? null,
-            distance_by_non_classified_segments:
-                classified?.distance_by_non_classified_segments ?? null,
-            distance_by_surface: evaluated?.distance_by_surface ?? null,
-            classified_segments:
-                evaluated?.classified_segments ?? classified?.classified_segments ?? null
-        };
-    }
-
-    const requestBody = {
-        title: (routeCustomTitles[routeIndex] || "").trim(),
-        starting_point: startingPoint,
-        destination_point: destinationPoint,
-        duration: Number.isNaN(durationSec) ? 0 : durationSec,
-        distance: googleRoute.distanceMeters || 0,
-        polyline: googleRoute.polyline.encodedPolyline,
-        quality_score: evaluated?.quality_score ?? null,
-        details: details
-    };
-
-    try {
-        const response = await fetch(`${FAVORITES_BASE_URL}/`, {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(requestBody)
-        });
-
-        if (response.status === 401) {
-            showToast("Sessione scaduta. Effettua nuovamente il login.", "error");
-            return;
-        }
-
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            throw new Error(data.detail || `Errore HTTP ${response.status}`);
-        }
-
-        favoriteRouteKeys[routeIndex] = data.route_key;
-        updateFavoriteStarButton(card, true);
-        showToast("Percorso salvato nei preferiti!", "success");
-    } catch (error) {
-        console.error("Errore salvataggio preferito:", error);
-        showToast(error.message || "Impossibile salvare il percorso nei preferiti.", "error");
+    } finally {
+        if (heartBtn) heartBtn.disabled = false;
     }
 }
 
@@ -453,22 +462,6 @@ async function loadFavoriteRouteInDashboard(route_key){
 
 }
 
-/**
- * TODO: Implementa qui la chiamata POST a `${BACKEND_BASE_URL}/pois`
- *
- * Parametri ricevuti da triggerPoiSearch() (in init.js):
- * - polyline: string (encodedPolyline del percorso attivo)
- * - categories: string[] (es. ["gas", "culture"])
- * - radiusM: number (raggio in metri, es. 500)
- * - limit: number (default 100)
- *
- * Payload JSON atteso dal backend (PoisRequest):
- * { polyline, categories, radius_m: radiusM, limit }
- *
- * Quando ricevi `pois` (array di PoisResponse):
- * - Chiama `drawPoiMarkers(pois);` per disegnare i pin vettoriali sulla mappa
- * - Chiama `updatePoiStatus(`${pois.length} POI trovati`);` per aggiornare la sidebar
- */
 async function fetchPoisAlongRoute(polyline, categories, radiusM = 500, limit = 100) {
 
     const requestBody = {
