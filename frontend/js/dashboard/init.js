@@ -251,7 +251,11 @@ if (elemMapViewControls) {
 
 if (elemBtnShowAllRoutes) {
     elemBtnShowAllRoutes.addEventListener("click", () => {
-        showAllBasicRoutes();
+        if (currentMapViewMode === "road_type") {
+            showAllRoadTypeRoutes();
+        } else {
+            showAllBasicRoutes();
+        }
     });
 }
 

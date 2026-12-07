@@ -23,6 +23,7 @@ def save_classified_segments(session: Session, classifiedSegments: list[Classifi
             confidence = class_seg.confidence,
             condition_score = class_seg.condition_score,
             source = class_seg.source,
+            imagery_date = class_seg.imagery_date,
             issues=class_seg.issues or []
         )
 

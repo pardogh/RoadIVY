@@ -1,13 +1,18 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from typing import Optional
-from dataclasses import field
 
 from app.db.schema import ClassifiedSegmentModel
 
 Coord = tuple[float, float]
 SegmentTuple = tuple["ValhallaSegment",Optional["ClassifiedSegment"]]
+
+@dataclass
+class SamplePoint:
+    coord: Coord 
+    heading: Optional[float] = None
 
 @dataclass
 class ValhallaSegment:
@@ -17,6 +22,9 @@ class ValhallaSegment:
     road_class: str | None
     surface: str | None
     coords: list[Coord]
+    speed: Optional[int] = None 
+    use: Optional[str] = None  #indica l'utilizzo che viene fatto di quel segmento
+    
     
 @dataclass 
 class ClassifiedSegment:
@@ -24,9 +32,10 @@ class ClassifiedSegment:
     source: str               # "osm", "ai"
     road_type: str
     surface_type: str
-    condition_score: int
+    condition_score: float
     confidence: float
     issues: list[str] = field(default_factory=list)
+    imagery_date: Optional[date] = None
 
 @dataclass 
 class GoogleMapsRoute:
@@ -37,11 +46,9 @@ class GoogleMapsRoute:
 
 @dataclass
 class RouteSummary:
-    # dati di Google
     polyline: str
     duration_s: int
     distance_m: int
-    # dati calcolati
     quality_score: float | None          # None se nessun tratto valutato
     coverage: float                  # 0.0-1.0: metri valutati / metri totali
     distance_by_road_type: dict[str, float]
@@ -56,6 +63,8 @@ class SegmentsChunk:
     length: float 
     avg_score: float 
     segments: list[ClassifiedSegment]
+    avg_confidence: float = 0.0
+    priority_score: float = 0.0
 
 @dataclass 
 class CachedRouteData:

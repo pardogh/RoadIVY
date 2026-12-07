@@ -541,10 +541,12 @@ body.favorites-page {
 }
 
 /* Colori coordinati con la dashboard */
-.road-type-highway .road-dot    { background-color: #7c3aed; }
-.road-type-extraurban .road-dot { background-color: #2563eb; }
-.road-type-urban .road-dot      { background-color: #0d9488; }
-.road-type-rural .road-dot      { background-color: #d97706; }
+.road-type-motorway .road-dot  { background-color: #7c3aed; }
+.road-type-primary .road-dot   { background-color: #1359ee; }
+.road-type-secondary .road-dot { background-color: #0284c7; }
+.road-type-tertiary .road-dot  { background-color: #16a34a; }
+.road-type-urban .road-dot     { background-color: #0d7068; }
+.road-type-rural .road-dot     { background-color: #693c09; }
 
 /* Stile dedicato ai tratti non classificati */
 .road-breakdown-item.is-unclassified {

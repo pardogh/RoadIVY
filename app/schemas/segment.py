@@ -13,7 +13,7 @@ class ClassifiedSegmentResponse(BaseModel):
     way_id: int
     road_type: str
     surface_type: str
-    condition_score: int
+    condition_score: float
     confidence: float
     source: str
     issues: List[str]

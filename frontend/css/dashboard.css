@@ -1459,6 +1459,42 @@ html {
     flex-shrink: 0;
 }
 
+.map-legend-gradient {
+    display: flex;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.15rem 0;
+}
+
+.legend-gradient-bar {
+    width: 12px;
+    min-height: 124px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.legend-gradient-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #1e293b;
+    line-height: 1.1;
+}
+
+.legend-gradient-tick {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.legend-gradient-tick strong {
+    font-variant-numeric: tabular-nums;
+    width: 1.55rem;
+    color: #0f172a;
+}
+
 .map-legend-reset-btn {
     margin-top: 0.6rem;
     width: 100%;
@@ -1506,10 +1542,12 @@ html {
 }
 
 /* Colori coordinati tra pallini card e linee mappa (OsmRulesClassifier) */
-.road-type-highway .road-dot    { background-color: #7c3aed; }
-.road-type-extraurban .road-dot { background-color: #2563eb; }
-.road-type-urban .road-dot      { background-color: #0d9488; }
-.road-type-rural .road-dot      { background-color: #d97706; }
+.road-type-motorway .road-dot  { background-color: #7c3aed; }
+.road-type-primary .road-dot   { background-color: #1359ee; }
+.road-type-secondary .road-dot { background-color: #0284c7; }
+.road-type-tertiary .road-dot  { background-color: #16a34a; }
+.road-type-urban .road-dot     { background-color: #0d7068; }
+.road-type-rural .road-dot     { background-color: #693c09; }
 
 @media (max-width: 600px) {
     .map-view-controls {
@@ -1538,6 +1576,36 @@ html {
     color: #475569;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.route-option-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.15rem 0 0.65rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: var(--radius-md, 8px);
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid #cbd5e1;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.route-option-checkbox:hover {
+    border-color: #94a3b8;
+    background-color: #ffffff;
+}
+
+.route-option-checkbox input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #7c3aed;
+    cursor: pointer;
+    margin: 0;
 }
 
 .btn-clear-inputs[hidden] {

@@ -4,12 +4,13 @@ from typing import Optional
 
 # road_class di Valhalla -> tua categoria di tipo strada
 ROAD_TYPE_MAP: dict[str, str] = {
-    "motorway": "highway",
-    "trunk": "extraurban",
-    "primary": "extraurban",
-    "secondary": "extraurban",
-    "tertiary": "rural",
+    "motorway": "motorway",
+    "trunk": "primary",
+    "primary": "primary",
+    "secondary": "secondary",
+    "tertiary": "tertiary",
     "unclassified": "rural",
+    "service_other": "rural",
     "residential": "urban"
 }
 
@@ -24,9 +25,8 @@ SURFACE_MAP: dict[str, str] = {
 }
 
 # Strade dove, senza tag surface, puoi assumere asfalto senza troppi dubbi
-ASSUME_PAVED_ROAD_CLASSES: set[str] = { "highway", "extraurban", "urban" }
-
-# --- 2. FUNZIONI PURE (niente DB, niente rete) ---
+ASSUME_PAVED_ROAD_CLASSES = {"motorway", "primary", "secondary", "tertiary", "urban"}
+LOW_QUALITY_USES = {"track", "driveway", "alley"}
 
 def map_road_type(road_class: str | None) -> Optional[str]:
     """Traduce road_class di Valhalla nella tua categoria."""
@@ -36,41 +36,70 @@ def map_surface(surface: str | None) -> Optional[str]:
     """Traduce surface di Valhalla nella tua categoria di materiale."""
     return SURFACE_MAP.get(surface)
 
-def calculate_score_and_confidence(valhalla_surface: str | None, surface_type: str, road_type: str) -> tuple[int, float]:
+def calculate_score_and_confidence(valhalla_surface: str | None, surface_type: str, road_type: str) -> tuple[float, float]:
     """Incrocia il materiale e il tipo di strada per dedurre voto e confidenza."""
     
-    # Caso 1: Superficie palesemente rovinata o non asfaltata
     if surface_type in ["dirt", "unknown_paved"]:
         # Se OSM specifica che è sterrata, la confidenza è buona
         if valhalla_surface == "dirt": 
             return 1, 0.8
         return 2, 0.8
 
-    # Caso 2: Superficie asfaltata esplicitamente dichiarata da OSM
+    # Caso 2: Superficie sconosciuta (es. rural senza tag surface su OSM)
+    if surface_type == "unknown":
+        return 2, 0.2
+
+    # Caso 3: Superficie asfaltata esplicitamente dichiarata da OSM
     if valhalla_surface in ["paved_smooth", "paved"]:
         match road_type:
-            case "highway":
+            case "motorway":
                 return 5, 0.9
-            case "extraurban":
-                return 4, 0.8
+            case "primary":
+                return 4.6, 0.8
+            case "secondary":
+                return 3.8, 0.6
+            case "tertiary":
+                return 3.2, 0.6
             case "urban":
                 return 3, 0.6
             case "rural":
-                return 2, 0.4 
+                return 2.4, 0.5
 
-    # Caso 3: Superficie non dichiarata, ma assunta (es. autostrada senza tag surface)
+    # Caso 4: Superficie non dichiarata, ma assunta (es. autostrada senza tag surface)
     if valhalla_surface is None:
         match road_type:
-            case "highway":
-                return 4, 0.6
-            case "extraurban":
-                return 3, 0.5
+            case "motorway":
+                return 5, 0.9
+            case "primary":
+                return 4.2, 0.7
+            case "secondary":
+                return 3.2, 0.5
+            case "tertiary":
+                return 2.8, 0.5
             case "urban":
-                return 3, 0.4
-            case "rural":
-                return 2, 0.3
+                return 3, 0.45
 
     return 2, 0.3
+
+def apply_speed_adjustment(
+    score: float,
+    confidence: float,
+    road_type: str,
+    surface_type: str,
+    speed: Optional[int],
+) -> tuple[float, float]:
+    if speed is None or surface_type == "dirt":
+        return score, confidence
+
+    if road_type in {"tertiary", "rural"}:
+        if speed <= 30:
+            score = max(1.0, round(score - 0.3, 1))
+            confidence = max(0.1, round(confidence - 0.1, 2))
+        elif speed >= 50 and road_type == "rural" and surface_type == "asphalt":
+            score = min(5.0, round(score + 0.4, 1))
+            confidence = min(1.0, round(confidence + 0.1, 2))
+
+    return score, confidence
 
 # --- 3. IL CLASSIFICATORE ---
 
@@ -82,6 +111,9 @@ class OsmRulesClassifier(BaseClassifier):
         if road_type is None:
             return None
 
+        if segment.use in LOW_QUALITY_USES:
+            road_type = "rural"
+
         # 2. Ricava o assumi la superficie
         valhalla_surface = segment.surface
         if valhalla_surface is not None:
@@ -91,10 +123,11 @@ class OsmRulesClassifier(BaseClassifier):
         elif road_type in ASSUME_PAVED_ROAD_CLASSES:
             surface_type = "asphalt"
         else:
-            return None
+            surface_type = "unknown"
 
         # 3. Calcola punteggio e confidenza con la matrice incrociata
         score, confidence = calculate_score_and_confidence(valhalla_surface, surface_type, road_type)
+        score, confidence = apply_speed_adjustment(score=score, confidence=confidence, road_type=road_type, surface_type=surface_type, speed=segment.speed)
 
         return ClassifiedSegment(
             segment=segment,

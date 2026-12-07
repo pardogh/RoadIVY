@@ -15,9 +15,10 @@ class ClassifiedSegmentModel(Base):
     road_type: Mapped[str] = mapped_column(String)
     surface_type: Mapped[str] = mapped_column(String)
     confidence: Mapped[float] = mapped_column(Float)
-    condition_score: Mapped[int] = mapped_column(Integer)
+    condition_score: Mapped[float] = mapped_column(Float)
     source: Mapped[str] = mapped_column(String)
     issues: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    imagery_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 class UserModel(Base):

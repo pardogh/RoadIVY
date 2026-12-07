@@ -44,8 +44,10 @@ const svgCheck = `
 `;
 
 const ROAD_TYPE_LABELS = {
-    highway: "Autostrada",
-    extraurban: "Extraurbana",
+    motorway: "Autostrada",
+    primary: "Statale / Primaria",
+    secondary: "Provinciale / Secondaria",
+    tertiary: "Locale / Terziaria",
     urban: "Urbana",
     rural: "Rurale"
 };
@@ -53,14 +55,16 @@ const ROAD_TYPE_LABELS = {
 const BASIC_ROUTES_COLOR = [
     "#0000FF",
     "#c53be0",
-    "#3699db",
+    "#2ea31e",
 ];
 
 const ROAD_TYPE_COLORS = {
-    highway: "#7c3aed",
-    extraurban: "#2563eb",
-    urban: "#0d9488",
-    rural: "#d97706",
+    motorway: "#7c3aed",
+    primary: "#1359ee",
+    secondary: "#84c9eb",
+    tertiary: "#16a34a",
+    urban: "#25534f",
+    rural: "#693c09"
 };
 
 const DEFAULT_ROAD_TYPE_COLOR = "#64748b";
@@ -68,7 +72,8 @@ const DEFAULT_ROAD_TYPE_COLOR = "#64748b";
 const SURFACE_TYPE_LABELS = {
     asphalt: "Asfalto",
     unknown_paved: "Pavimentata (ruvida)",
-    dirt: "Sterrato / Ghiaia"
+    dirt: "Sterrato / Ghiaia",
+    unknown: "Sconosciuta"
 };
 
 const POI_CATEGORY_CONFIG = {
@@ -121,6 +126,7 @@ let currentMapViewMode = "basic"; // "basic" | "road_type" | "quality"
 
 const elemRouteResultsGrid = document.getElementById("route-results-grid");
 const elemMapViewControls = document.getElementById("map-view-controls");
+const elemBtnViewBasic = document.getElementById("btn-view-basic");
 const elemBtnViewRoadType = document.getElementById("btn-view-road-type");
 const elemBtnViewQuality = document.getElementById("btn-view-quality");
 const elemMapLegend = document.getElementById("map-legend");
@@ -128,6 +134,7 @@ const elemMapLegendTitle = document.getElementById("map-legend-title");
 const elemMapLegendList = document.getElementById("map-legend-list");
 const elemBtnShowAllRoutes = document.getElementById("btn-show-all-routes");
 const elemBtnClearInputs = document.getElementById("btn-clear-inputs");
+const elemChkIncludeHighways = document.getElementById("chk-include-highways");
 const elemPoiBlock = document.getElementById("poi-block");
 const elemPoiCategoriesWrapper = document.getElementById("poi-categories-wrapper");
 const elemPoiTrigger = document.getElementById("poi-trigger");

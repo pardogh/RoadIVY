@@ -1,11 +1,15 @@
-import requests
-from app.models import GoogleMapsRoute, Coord
+from app.models import GoogleMapsRoute, Coord, SamplePoint
+
 import polyline
 from typing import Optional
 from logging import info,error
+from datetime import datetime, date
+
 
 from os import getenv
 from dotenv import load_dotenv
+
+import requests
 
 load_dotenv()
 
@@ -72,12 +76,28 @@ def parse_routes(routes_json: dict) -> list[GoogleMapsRoute]:
 
     return gmaps_routes
 
-def check_streetview_availability(coordinates: Coord) -> bool:
+def parse_streetview_date(raw_date: Optional[str]) -> Optional[date]:
+    """Converte la data Street View (es. '2023-07' o '2023-07-15') in un oggetto date."""
+    if not raw_date or not isinstance(raw_date, str):
+        return None
+
+    parts = raw_date.strip().split("-")
+    try:
+        year = int(parts[0])
+        month = int(parts[1]) if len(parts) >= 2 else 1
+        day = int(parts[2]) if len(parts) >= 3 else 1
+        return date(year, month, day)
+    except (ValueError, IndexError):
+        return None
+
+
+def check_streetview_metadata(coordinates: Coord) -> tuple[bool, Optional[date]]:
     """Checks wether the coords given corresponds to a existing google streetview image"""
     maps_url = (
         f"{STREETVIEW_URL}/metadata?"
         f"location={coordinates[0]},{coordinates[1]}&"
-        f"radius=150&"
+        f"radius=50&"
+        f"source=outdoor&"
         f"key={API_KEY}"
     )
 
@@ -88,41 +108,45 @@ def check_streetview_availability(coordinates: Coord) -> bool:
     api_status = response_json.get("status")
 
     if api_status == "OK":
-        return STREETVIEW_IMAGE_FOUND
+        shot_date = parse_streetview_date(response_json.get("date"))
+        return STREETVIEW_IMAGE_FOUND, shot_date
     elif api_status == "ZERO_RESULTS":
         info(f"No streetview coverage for coordinate {coordinates}")
-        return STREETVIEW_IMAGE_NOT_FOUND
+        return STREETVIEW_IMAGE_NOT_FOUND, None
     elif api_status == "REQUEST_DENIED" or api_status == "OVER_QUERY_LIMIT":
         err_msg = response_json.get("error_message", "No details provided")
         error(f"Google Street View API error: {api_status} - {err_msg}")
         raise GoogleApiError(f"{api_status}: {err_msg}")
     else:
-        return STREETVIEW_IMAGE_NOT_FOUND
+        return STREETVIEW_IMAGE_NOT_FOUND, None
         
         
     
-def fetch_streetview_image(coordinates: Coord) -> Optional[bytes]:
+def fetch_streetview_image(sample_point: SamplePoint) -> tuple[Optional[bytes], Optional[date]]:
     """Retrive through google streetview api road image"""
-
-    if check_streetview_availability(coordinates):
+    found, image_date =  check_streetview_metadata(sample_point.coord)
+    if found:
         maps_url = (
             f"{STREETVIEW_URL}?"
             f"size=600x400&"
-            f"location={coordinates[0]},{coordinates[1]}&"
+            f"location={sample_point.coord[0]},{sample_point.coord[1]}&"
             f"fov=120&"
             f"pitch=-10&"
+            f"source=outdoor&"
             f"key={API_KEY}"
         )
+
+        maps_url += f"&heading={sample_point.heading:.1f}" if sample_point.heading is not None else ""
         
         response = requests.get(maps_url)
         response.raise_for_status()
 
         if response.status_code == 200:
-            return response.content
+            return response.content, image_date
         else:
-            return None
+            return None, None
     else:
         #Non esiste un'immagine della strada nel raggio di 150 metri --> probabilmente non c'è proprio la mappatura di quella strada
-        return None
+        return None, None
     
 

@@ -25,24 +25,57 @@ function updateMapLegend(mode) {
                 color: getBasicRouteColor(index),
                 label: `Opzione ${index + 1}`
             }));
+
+            if (savedGoogleRoutes.length > 1) {
+                const c0 = getBasicRouteColor(0);
+                const c1 = getBasicRouteColor(1);
+                const gradient =
+                    savedGoogleRoutes.length >= 3
+                        ? `repeating-linear-gradient(90deg, ${c0} 0 4px, ${c1} 4px 8px, ${getBasicRouteColor(2)} 8px 12px)`
+                        : `repeating-linear-gradient(90deg, ${c0} 0 5px, ${c1} 5px 10px)`;
+
+                items.push({
+                    background: gradient,
+                    label: "Tratto condiviso (zebrato)"
+                });
+            }
         }
     } else if (mode === "road_type") {
         title = "Tipologia Strada";
-        items = [
-            { color: ROAD_TYPE_COLORS.highway, label: ROAD_TYPE_LABELS.highway },
-            { color: ROAD_TYPE_COLORS.extraurban, label: ROAD_TYPE_LABELS.extraurban },
-            { color: ROAD_TYPE_COLORS.urban, label: ROAD_TYPE_LABELS.urban },
-            { color: ROAD_TYPE_COLORS.rural, label: ROAD_TYPE_LABELS.rural }
-        ];
-    } else {
+        items = Object.entries(ROAD_TYPE_LABELS).map(([key, label]) => ({
+            color: ROAD_TYPE_COLORS[key] || DEFAULT_ROAD_TYPE_COLOR,
+            label
+        }));
+    } else if (mode === "quality") {
         title = "Qualità Asfalto";
-        items = [
-            { color: getSegmentColor(5), label: "5 - Ottimo" },
-            { color: getSegmentColor(4), label: "4 - Buono" },
-            { color: getSegmentColor(3), label: "3 - Discreto" },
-            { color: getSegmentColor(2), label: "2 - Scadente" },
-            { color: getSegmentColor(1), label: "1 - Critico" }
-        ];
+        elemMapLegendTitle.textContent = title;
+
+        const c5 = getSegmentColor(5);
+        const c4 = getSegmentColor(4);
+        const c3 = getSegmentColor(3);
+        const c2 = getSegmentColor(2);
+        const c1 = getSegmentColor(1);
+
+        elemMapLegendList.innerHTML = `
+            <li class="map-legend-gradient">
+                <div class="legend-gradient-bar" style="background: linear-gradient(to bottom, ${c5} 0%, ${c4} 25%, ${c3} 50%, ${c2} 75%, ${c1} 100%);"></div>
+                <div class="legend-gradient-labels">
+                    <span class="legend-gradient-tick"><strong>5.0</strong><span>Ottimo</span></span>
+                    <span class="legend-gradient-tick"><strong>4.0</strong><span>Buono</span></span>
+                    <span class="legend-gradient-tick"><strong>3.0</strong><span>Discreto</span></span>
+                    <span class="legend-gradient-tick"><strong>2.0</strong><span>Scadente</span></span>
+                    <span class="legend-gradient-tick"><strong>1.0</strong><span>Critico</span></span>
+                </div>
+            </li>
+        `;
+
+        if (elemBtnShowAllRoutes) {
+            const canShowAll = selectedRouteIndex !== null && savedGoogleRoutes.length > 1;
+            elemBtnShowAllRoutes.style.display = canShowAll ? "block" : "none";
+        }
+
+        elemMapLegend.style.display = "block";
+        return;
     }
 
     if (items.length === 0) {
@@ -56,7 +89,7 @@ function updateMapLegend(mode) {
         .map(
             item => `
             <li class="map-legend-item">
-                <span class="legend-color-swatch" style="background-color: ${item.color};"></span>
+                <span class="legend-color-swatch" style="background: ${item.background || item.color};"></span>
                 <span>${item.label}</span>
             </li>
         `
@@ -74,18 +107,27 @@ function updateMapLegend(mode) {
 function updateMapControlsState() {
     if (!elemMapViewControls) return;
 
-    if (selectedRouteIndex === null || currentMapViewMode === "basic") {
+    if (!savedGoogleRoutes || savedGoogleRoutes.length === 0) {
         elemMapViewControls.style.display = "none";
         return;
     }
 
     elemMapViewControls.style.display = "flex";
 
-    const hasEvaluation = Boolean(evaluatedRoutesData[selectedRouteIndex]);
-    const isEvaluatingCurrent = evaluatingRouteIndex === selectedRouteIndex;
+    const targetIndex = selectedRouteIndex !== null ? selectedRouteIndex : 0;
+    const hasClassification = Boolean(
+        classifiedRoutesData[targetIndex] || evaluatedRoutesData[targetIndex]
+    );
+    const hasEvaluation = Boolean(evaluatedRoutesData[targetIndex]);
+    const isEvaluatingCurrent = evaluatingRouteIndex === targetIndex;
+
+    if (elemBtnViewBasic) {
+        elemBtnViewBasic.classList.toggle("active", currentMapViewMode === "basic");
+    }
 
     if (elemBtnViewRoadType) {
         elemBtnViewRoadType.classList.toggle("active", currentMapViewMode === "road_type");
+        elemBtnViewRoadType.disabled = !hasClassification;
     }
 
     if (elemBtnViewQuality) {
@@ -106,8 +148,10 @@ function hideMapOverlays() {
     highlightSelectedCard(null);
 }
 
-function drawRoadTypeRoute(segments) {
-    clearMap();
+function drawRoadTypeRoute(segments, shouldClear = true, routeIndex = null) {
+    if (shouldClear) {
+        clearMap();
+    }
 
     const mergedGroups = mergeAdjacentSegmentsByRoadType(segments);
 
@@ -118,12 +162,39 @@ function drawRoadTypeRoute(segments) {
             path: group.path,
             strokeColor: getRoadTypeColor(group.roadType),
             strokeWeight: 5,
-            strokeOpacity: 0.95
+            strokeOpacity: 0.92
         });
+
+        if (routeIndex !== null) {
+            poly.addListener("click", () => {
+                selectedRouteIndex = routeIndex;
+                highlightSelectedCard(routeIndex);
+                setMapViewMode("road_type");
+            });
+        }
 
         poly.setMap(map);
         detailedSegments.push(poly);
     });
+}
+
+function showAllRoadTypeRoutes() {
+    if (!savedGoogleRoutes || savedGoogleRoutes.length === 0) return;
+
+    clearMap();
+    selectedRouteIndex = null;
+    currentMapViewMode = "road_type";
+
+    savedGoogleRoutes.forEach((_, index) => {
+        const sourceData = evaluatedRoutesData[index] || classifiedRoutesData[index];
+        if (sourceData?.classified_segments) {
+            drawRoadTypeRoute(sourceData.classified_segments, false, index);
+        }
+    });
+
+    highlightSelectedCard(null);
+    updateMapLegend("road_type");
+    updateMapControlsState();
 }
 
 function drawEvaluatedRoute(summaryData) {
@@ -154,44 +225,102 @@ function drawEvaluatedRoute(summaryData) {
 }
 
 function setMapViewMode(mode) {
-    if (selectedRouteIndex === null) return;
+    if (!savedGoogleRoutes || savedGoogleRoutes.length === 0) return;
 
-    if (mode === "quality") {
-        const summaryData = evaluatedRoutesData[selectedRouteIndex];
-        if (!summaryData) return;
+    if (mode === "basic") {
+        if (selectedRouteIndex !== null) {
+            showSingleBasicRoute(selectedRouteIndex);
+        } else {
+            showAllBasicRoutes();
+        }
+        return;
+    }
 
-        currentMapViewMode = "quality";
-        drawEvaluatedRoute(summaryData);
-    } else {
+    if (mode === "road_type") {
+        if (selectedRouteIndex === null) {
+            showAllRoadTypeRoutes();
+            return;
+        }
+
         const sourceData =
             evaluatedRoutesData[selectedRouteIndex] ||
             classifiedRoutesData[selectedRouteIndex];
         if (!sourceData) return;
 
         currentMapViewMode = "road_type";
-        drawRoadTypeRoute(sourceData.classified_segments || []);
+        drawRoadTypeRoute(sourceData.classified_segments || [], true);
+        updateMapLegend(currentMapViewMode);
+        updateMapControlsState();
+        return;
     }
 
-    updateMapLegend(currentMapViewMode);
-    updateMapControlsState();
+    if (mode === "quality") {
+        if (selectedRouteIndex === null) {
+            selectedRouteIndex = 0;
+            highlightSelectedCard(0);
+        }
+
+        const summaryData = evaluatedRoutesData[selectedRouteIndex];
+        if (!summaryData) return;
+
+        currentMapViewMode = "quality";
+        drawEvaluatedRoute(summaryData);
+        updateMapLegend(currentMapViewMode);
+        updateMapControlsState();
+    }
 }
 
-function drawBasicRoute(route, routeIndex) {
+function drawBasicRoute(route, routeIndex, totalRoutes = 1) {
     const coordinates = decodePolylineFromRoute(route);
+    const routeColor = getBasicRouteColor(routeIndex);
 
-    const poly = new google.maps.Polyline({
+    // 1. Traccia solida di base (visibile piena dove il percorso non si sovrappone)
+    const basePoly = new google.maps.Polyline({
         path: coordinates,
-        strokeColor: getBasicRouteColor(routeIndex),
-        strokeWeight: 4,
-        strokeOpacity: 0.85
+        strokeColor: routeColor,
+        strokeWeight: 5,
+        strokeOpacity: 0.9,
+        zIndex: 10 + routeIndex
     });
 
-    poly.addListener("click", () => {
+    basePoly.addListener("click", () => {
         handleRouteSelection(routeIndex);
     });
 
-    poly.setMap(map);
-    basicPolylines.push(poly);
+    basePoly.setMap(map);
+    basicPolylines.push(basePoly);
+
+    // 2. Quando sono visibili più percorsi, sovrappone trattini sfalsati:
+    //    dove un percorso è da solo (colore su stesso colore) resta pieno;
+    //    dove due o più percorsi si sovrappongono emerge l'effetto zebrato alternato.
+    if (totalRoutes > 1) {
+        const dashStepPx = 12;
+        const dashPoly = new google.maps.Polyline({
+            path: coordinates,
+            strokeOpacity: 0,
+            zIndex: 30 + routeIndex,
+            icons: [
+                {
+                    icon: {
+                        path: "M 0,-1 0,1",
+                        strokeColor: routeColor,
+                        strokeOpacity: 0.95,
+                        strokeWeight: 5,
+                        scale: 5
+                    },
+                    offset: `${routeIndex * dashStepPx}px`,
+                    repeat: `${totalRoutes * dashStepPx}px`
+                }
+            ]
+        });
+
+        dashPoly.addListener("click", () => {
+            handleRouteSelection(routeIndex);
+        });
+
+        dashPoly.setMap(map);
+        basicPolylines.push(dashPoly);
+    }
 }
 
 function showAllBasicRoutes() {
@@ -201,8 +330,9 @@ function showAllBasicRoutes() {
     selectedRouteIndex = null;
     currentMapViewMode = "basic";
 
+    const totalRoutes = savedGoogleRoutes.length;
     savedGoogleRoutes.forEach((route, index) => {
-        drawBasicRoute(route, index);
+        drawBasicRoute(route, index, totalRoutes);
     });
 
     highlightSelectedCard(null);

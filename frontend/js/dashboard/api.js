@@ -5,8 +5,19 @@
 function handleBasicCardSelection(routeIndex) {
     if (!savedGoogleRoutes[routeIndex]) return;
 
-    if (currentMapViewMode === "basic" && selectedRouteIndex === routeIndex) {
-        showAllBasicRoutes();
+    if (selectedRouteIndex === routeIndex) {
+        if (currentMapViewMode === "road_type") {
+            showAllRoadTypeRoutes();
+        } else if (currentMapViewMode === "basic") {
+            showAllBasicRoutes();
+        }
+        return;
+    }
+
+    if (currentMapViewMode === "road_type" && (classifiedRoutesData[routeIndex] || evaluatedRoutesData[routeIndex])) {
+        selectedRouteIndex = routeIndex;
+        highlightSelectedCard(routeIndex);
+        setMapViewMode("road_type");
         return;
     }
 
@@ -52,13 +63,16 @@ async function calculateRoute(placePartenza, placeDestinazione) {
         "Content-Type": "application/json",
     };
 
+    const includeHighways = Boolean(elemChkIncludeHighways?.checked);
+
     const requestBody = {
         origin: { placeId: placePartenza.place_id },
         destination: { placeId: placeDestinazione.place_id },
         travelMode: "DRIVE",
         computeAlternativeRoutes: true,
         routeModifiers: {
-            avoidTolls: true
+            avoidTolls: !includeHighways,
+            avoidHighways: !includeHighways
         },
     };
 
@@ -127,6 +141,11 @@ async function classifyRoutesBatch(googleRoutes) {
             updateCardWithClassification(index, item);
         });
 
+        if (selectedRouteIndex === null) {
+            showAllRoadTypeRoutes();
+        } else {
+            updateMapControlsState();
+        }
         showToast(`Classificazione completata per ${classifiedRoutesData.length} percorsi!`, "info");
     } catch (error) {
         console.error("Errore durante classify-batch:", error);

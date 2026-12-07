@@ -3,8 +3,10 @@
 // =========================================
 
 const ROAD_TYPE_LABELS = {
-    highway: "Autostrada",
-    extraurban: "Extraurbana",
+    motorway: "Autostrada",
+    primary: "Statale / Primaria",
+    secondary: "Provinciale / Secondaria",
+    tertiary: "Locale / Terziaria",
     urban: "Urbana",
     rural: "Rurale"
 };
@@ -12,7 +14,8 @@ const ROAD_TYPE_LABELS = {
 const SURFACE_TYPE_LABELS = {
     asphalt: "Asfalto",
     unknown_paved: "Pavimentata (ruvida)",
-    dirt: "Sterrato / Ghiaia"
+    dirt: "Sterrato / Ghiaia",
+    unknown: "Sconosciuta"
 };
 
 const FAVORITES_BASE_URL = "http://localhost:8000/api/favorites";

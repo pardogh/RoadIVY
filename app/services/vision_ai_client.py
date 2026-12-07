@@ -26,7 +26,7 @@ MAX_RETRIES_PER_MODEL = 2
 BASE_BACKOFF_SECONDS = 1.5
 REQUEST_TIMEOUT_MS = 30_000
 MODEL_COOLDOWN_SECONDS = 60.0
-MAX_CONCURRENT_REQUESTS = 4
+MAX_CONCURRENT_REQUESTS = 8
 
 OVERLOAD_STATUS_CODES = {503, 504}
 RETRYABLE_STATUS_CODES = {429, 500, 502}
@@ -42,17 +42,26 @@ class RoadConditionResult(BaseModel):
     issues: list[str]
 
 
-PROMPT = """Evaluate the road surface in this image for driving safety/quality:
-- condition_score (1 to 5): 5=Perfect, 4=Good, 3=Fair, 2=Poor (potholes/cracks), 1=Very Bad.
-- confidence (0.0 to 1.0): Visibility clarity.
-- issues: List of visible road surface defects (e.g., ["potholes", "cracks"]). Empty list [] if none.
+PROMPT = """You are a strict road quality inspector evaluating driving comfort and surface condition from a Street View photo.
+Rate the road surface conservatively:
+- condition_score (1 to 5):
+  5 = Newly paved, smooth, wide road with clear lane markings and zero defects.
+  4 = Good, smooth asphalt with clear road edges, minimal wear, no patches or cracks.
+  3 = Fair/average: usable asphalt but visibly worn, rough texture, patched/repaired areas, minor cracks, or narrow/unmarked road with uneven edges.
+  2 = Poor: frequent potholes, deep cracks, crumbling edges, heavy patching, or rough gravel/cobblestone.
+  1 = Very bad: severely damaged road, unpaved dirt/mud, large potholes, unsafe surface.
+- confidence (0.0 to 1.0): How clearly the road surface is visible (lower if obstructed by cars, shadows, blur, or bad angle).
+- issues: List of visible defects from ["potholes", "cracks", "patching", "worn_asphalt", "crumbling_edges", "narrow_unmarked", "cobblestone", "gravel_dirt", "poor_visibility"]. Empty list [] only if truly defect-free.
 
-Focus strictly on the road surface and overall quality."""
+Do not give 4 or 5 to narrow rural/unmarked roads with worn or patched asphalt — rate those 3 or lower."""
+
+# TODO: Abbinare ai voti un +/- coefficiente decimale per indicare presenza di punti molto rovinati o punti a favore
 
 RESPONSE_CONFIG = types.GenerateContentConfig(
     response_mime_type="application/json",
     response_schema=RoadConditionResult,
     temperature=0.1,
+    thinking_config=types.ThinkingConfig(thinking_budget=0),
 )
 
 client = genai.Client(

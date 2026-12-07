@@ -92,21 +92,36 @@ function decodePolylineFromRoute(route) {
     return decodeEncodedPolylineJS(encodedPolyline);
 }
 
+const QUALITY_COLOR_STOPS = [
+    { score: 1, rgb: [220, 38, 38] },   // #dc2626 - Critico
+    { score: 2, rgb: [255, 77, 42] },   // #ff4d2a - Scadente
+    { score: 3, rgb: [247, 160, 10] },  // #f7a00a - Discreto
+    { score: 4, rgb: [172, 240, 71] },  // #acf047 - Buono
+    { score: 5, rgb: [14, 195, 20] },   // #0ec314 - Ottimo
+];
+
 function getSegmentColor(score) {
-    switch (Math.round(score)) {
-        case 1:
-            return "#FF0000";
-        case 2:
-            return "#FF3838";
-        case 3:
-            return "#F7A00A";
-        case 4:
-            return "#ACF047";
-        case 5:
-            return "#0ec314";
-        default:
-            return "#808080";
+    const numericScore = Number(score);
+    if (!Number.isFinite(numericScore)) {
+        return "#808080";
     }
+
+    const clamped = Math.min(5, Math.max(1, numericScore));
+
+    for (let i = 0; i < QUALITY_COLOR_STOPS.length - 1; i++) {
+        const lower = QUALITY_COLOR_STOPS[i];
+        const upper = QUALITY_COLOR_STOPS[i + 1];
+
+        if (clamped >= lower.score && clamped <= upper.score) {
+            const t = (clamped - lower.score) / (upper.score - lower.score);
+            const r = Math.round(lower.rgb[0] + (upper.rgb[0] - lower.rgb[0]) * t);
+            const g = Math.round(lower.rgb[1] + (upper.rgb[1] - lower.rgb[1]) * t);
+            const b = Math.round(lower.rgb[2] + (upper.rgb[2] - lower.rgb[2]) * t);
+            return `#${[r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+        }
+    }
+
+    return "#808080";
 }
 
 function getBasicRouteColor(routeIndex) {
