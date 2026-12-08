@@ -1,6 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import dashboard, auth, favorites
+from fastapi.staticfiles import StaticFiles
+from app.api.routes import dashboard, auth, favorites, index
 
 from app.db.session import engine, Base 
 
@@ -21,3 +24,7 @@ app.add_middleware(
 app.include_router(dashboard.router, prefix="/api/routes", tags=["Dashboard"])
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(favorites.router, prefix="/api/favorites", tags=["Favorites"])
+app.include_router(index.router, prefix="/api/stats", tags=["Stats"])
+
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

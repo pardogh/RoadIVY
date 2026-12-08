@@ -511,47 +511,154 @@ html {
 
 /* InfoWindow POI sulla mappa */
 .poi-infowindow {
-    max-width: 240px;
+    width: 255px;
+    max-width: 270px;
     font-family: var(--font-sans, sans-serif);
     color: #0f172a;
-    line-height: 1.4;
+    line-height: 1.38;
+    padding: 2px 2px 4px;
+}
+
+.poi-iw-header {
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.poi-iw-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.35rem;
 }
 
 .poi-infowindow-badge {
     display: inline-block;
-    padding: 0.15rem 0.5rem;
+    padding: 0.14rem 0.48rem;
     border-radius: 999px;
     color: #ffffff;
-    font-size: 0.7rem;
+    font-size: 0.66rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    margin-bottom: 0.35rem;
+}
+
+.poi-iw-subbadge {
+    display: inline-block;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 600;
 }
 
 .poi-infowindow-title {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-weight: 700;
-    margin: 0 0 0.25rem;
+    color: #0f172a;
+    margin: 0;
 }
 
-.poi-infowindow-meta {
-    font-size: 0.8rem;
-    color: #475569;
-    margin: 0.15rem 0;
+.poi-iw-brand {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 500;
+    margin-top: 0.12rem;
 }
 
-.poi-infowindow-link {
+.poi-iw-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+}
+
+.poi-iw-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    color: #334155;
+}
+
+.poi-iw-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--poi-accent, #0284c7);
+}
+
+.poi-iw-hours-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+.poi-hours-line {
+    display: block;
+    font-size: 0.76rem;
+    color: #334155;
+}
+
+.poi-hours-pill.is-247 {
     display: inline-block;
-    margin-top: 0.45rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #0284c7;
-    text-decoration: none;
+    padding: 0.08rem 0.45rem;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 0.72rem;
+    font-weight: 700;
 }
 
-.poi-infowindow-link:hover {
-    text-decoration: underline;
+.poi-hours-empty {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.poi-iw-coords {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+.poi-iw-actions {
+    display: flex;
+    gap: 0.4rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.poi-iw-btn {
+    flex: 1;
+    text-align: center;
+    padding: 0.34rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.poi-iw-btn-primary {
+    background-color: var(--poi-accent, #0284c7);
+    color: #ffffff;
+}
+
+.poi-iw-btn-primary:hover {
+    opacity: 0.9;
+}
+
+.poi-iw-btn-secondary {
+    background-color: #f1f5f9;
+    color: #1e293b;
+}
+
+.poi-iw-btn-secondary:hover {
+    background-color: #e2e8f0;
 }
 
 /* --- Mappa --- */

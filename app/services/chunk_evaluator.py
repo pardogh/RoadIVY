@@ -61,7 +61,8 @@ def evaluate_chunk(sample_points: list[SamplePoint], chunk: SegmentsChunk) -> No
 
     print(
         f"[AI Chunk] road_type={chunk.road_type} len={chunk.length:.0f}m prio={chunk.priority_score:.2f} "
-        f"| raw_avg={raw_avg_score} -> capped={avg_score} | conf={avg_confidence} | imagery_date={representative_date} | issues={sorted(merged_issues)}"
+        f"| raw_avg={raw_avg_score} -> capped={avg_score} "
+        f"| conf={avg_confidence} | imagery_date={representative_date} | issues={sorted(merged_issues)}"
     )
     for sp, (ev, img_date) in zip(sample_points, evaluations):
         hdg = f"{sp.heading:.1f}" if sp.heading is not None else "None"

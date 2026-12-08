@@ -27,3 +27,7 @@ class BasicSegmentResponse(BaseModel):
     road_type: Optional[str] = None
     length_m: float
     coords: List[CoordSchema]
+
+class GlobalStatsResponse(BaseModel):
+    avg_condition_score: float
+    total_ai_analyzed_kms: float

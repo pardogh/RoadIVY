@@ -247,3 +247,18 @@ def get_pois_along_route(
     dal punto facente parte del per
     
 """
+
+
+# ====================  QUERY INFORMATIVE INDEX ====================
+
+def get_segments_global_stats(session: Session) -> dict:
+    query1 = text("SELECT COALESCE(ROUND(AVG(condition_score)::numeric, 2), 0.0) AS avg_score FROM classified_segments;")
+    query2 = text("SELECT COALESCE(ROUND((SUM(ST_Length(geom::geography)) / 1000.0)::numeric, 1), 0.0) AS km_totali FROM classified_segments;")
+
+    avg_condition_score = session.execute(query1).scalar()
+    total_ai_analyzed_kms = session.execute(query2).scalar()
+
+    return {
+        "avg_condition_score": float(avg_condition_score),
+        "total_ai_analyzed_kms": float(total_ai_analyzed_kms),
+    }

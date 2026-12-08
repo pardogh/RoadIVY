@@ -41,14 +41,35 @@ function logout(){
     window.location.replace("index.html");
 }
 
+function getStoredUser() {
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
+
+function escapeNavText(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
 function renderNavbarAuth() {
     const navAuth = document.querySelector(".nav-auth");
     if (!navAuth) return;
 
     if (isLoggedIn()) {
-        const nickname = JSON.parse(localStorage.getItem("user") || "null")?.nickname;
+        const user = getStoredUser();
+        const displayName =
+            user?.nickname?.trim() ||
+            user?.name?.trim() ||
+            (user?.email ? user.email.split("@")[0] : "");
+
         navAuth.innerHTML = `
-            ${nickname ? `<span class="nav-nickname">${nickname}</span>` : ""}
+            ${displayName ? `<span class="nav-nickname" title="${escapeNavText(displayName)}">${escapeNavText(displayName)}</span>` : ""}
             <button type="button" id="btn-logout" class="btn btn-outline">Esci</button>
         `;
         document.getElementById("btn-logout").addEventListener("click", logout);
@@ -69,4 +90,9 @@ function requireAuth(redirectBack = "dashboard.html") {
     return true;
 }
 
-document.addEventListener("DOMContentLoaded", renderNavbarAuth);
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderNavbarAuth);
+} else {
+    renderNavbarAuth();
+}
+window.addEventListener("pageshow", renderNavbarAuth);

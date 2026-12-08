@@ -8,7 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 
@@ -37,23 +37,30 @@ _MODEL_COOLDOWN_UNTIL: dict[str, float] = {}
 
 
 class RoadConditionResult(BaseModel):
-    condition_score: int = Field(ge=1, le=5)
+    condition_score: float = Field(ge=1.0, le=5.0)
     confidence: float = Field(ge=0.0, le=1.0)
     issues: list[str]
 
+    @field_validator("condition_score")
+    @classmethod
+    def snap_to_half_point(cls, v: float) -> float:
+        return max(1.0, min(5.0, round(v * 2) / 2))
 
-PROMPT = """You are a strict road quality inspector evaluating driving comfort and surface condition from a Street View photo.
-Rate the road surface conservatively:
-- condition_score (1 to 5):
-  5 = Newly paved, smooth, wide road with clear lane markings and zero defects.
-  4 = Good, smooth asphalt with clear road edges, minimal wear, no patches or cracks.
-  3 = Fair/average: usable asphalt but visibly worn, rough texture, patched/repaired areas, minor cracks, or narrow/unmarked road with uneven edges.
-  2 = Poor: frequent potholes, deep cracks, crumbling edges, heavy patching, or rough gravel/cobblestone.
-  1 = Very bad: severely damaged road, unpaved dirt/mud, large potholes, unsafe surface.
+
+PROMPT = """You are a balanced road quality inspector evaluating driving comfort and surface condition from a Street View photo.
+Rate the road surface realistically for everyday driving using 0.5-point increments (1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0):
+- condition_score (1.0 to 5.0, step 0.5):
+  5.0 = Newly paved, very smooth, wide road with crisp lane markings and zero defects.
+  4.0 = Good, comfortable road: wide with clear lane markings and even, intact asphalt in the driving lane; negligible wear.
+  3.5 = Mostly good road: wide and marked with comfortable driving asphalt, but showing light wear, minor edge crumbling, or small isolated patches.
+  3.0 = Fair/average: noticeably worn or rough asphalt, frequent patching/cracks in the driving lane, OR a decent narrow/unmarked road.
+  2.5 = Below average: narrow/unmarked road with visible wear, cracks, or uneven edges, OR wider road with frequent rough patches.
+  2.0 = Poor: potholes, deep cracks, heavy uneven patching, severely crumbling edges, or rough gravel/cobblestone.
+  1.0 = Very bad: severely damaged road, unpaved dirt/mud, large potholes, unsafe surface.
 - confidence (0.0 to 1.0): How clearly the road surface is visible (lower if obstructed by cars, shadows, blur, or bad angle).
-- issues: List of visible defects from ["potholes", "cracks", "patching", "worn_asphalt", "crumbling_edges", "narrow_unmarked", "cobblestone", "gravel_dirt", "poor_visibility"]. Empty list [] only if truly defect-free.
+- issues: List of visible defects from ["potholes", "cracks", "patching", "worn_asphalt", "crumbling_edges", "narrow_unmarked", "cobblestone", "gravel_dirt", "poor_visibility"]. Empty list [] if none.
 
-Do not give 4 or 5 to narrow rural/unmarked roads with worn or patched asphalt — rate those 3 or lower."""
+Use half-points (e.g. 2.5, 3.5, 4.5) whenever a road sits between two anchors. Do not give 4.0+ to narrow unmarked rural roads or to roads with potholes."""
 
 # TODO: Abbinare ai voti un +/- coefficiente decimale per indicare presenza di punti molto rovinati o punti a favore
 

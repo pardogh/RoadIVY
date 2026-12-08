@@ -9,7 +9,7 @@
 </head>
 <body>
 
-    <header>
+    <header class="main-header">
         <nav class="navbar">
             <div class="nav-brand">
                 <span class="logo-icon">blabla</span>
@@ -34,13 +34,15 @@
             <div class="hero-container">
                 <div class="hero-content">
                     <span class="badge">Intelligenza Artificiale & Routing</span>
-                    <h1>Viaggia solo su strade in <strong>perfette condizioni</strong></h1>
+                    <h1>Scopri cosa ti aspetta lungo il percorso:<br>
+                        <strong>• Condizioni del manto stradale<br>• Ristoro, benzinai, cultura e natura</strong>
+                    </h1>
                     <p>
-                        RoadQualityAI analizza la qualità del manto stradale combinando OpenStreetMap, 
-                        la rete Valhalla e l'analisi visiva tramite AI per garantirti percorsi sicuri ed efficienti.
+                        RoadIVY valuta la qualità delle strade combinando OpenStreetMap, Valhalla e analisi visiva AI
+                        per informarti sui percorsi sicuri e scorrevoli, con filtri personalizzati per scoprire i punti di interesse lungo la rotta.
                     </p>
                     <div class="hero-actions">
-                        <a href="dashboard.html" class="btn btn-large btn-primary">Calcola una Rotta</a>
+                        <a href="dashboard.html" class="btn btn-large btn-primary">Calcola un Percorso</a>
                         <a href="#features" class="btn btn-large btn-secondary">Scopri come funziona</a>
                     </div>
                 </div>
@@ -48,8 +50,8 @@
                 <div class="hero-image-placeholder">
                     <!-- Qui metteremo una card o un'anteprima grafica della mappa -->
                     <div class="preview-card">
-                        <div class="status-indicator good">Qualità Media: 4.2 / 5</div>
-                        <p>Segmenti analizzati: <strong>1.450 km</strong></p>
+                        <div id="stats-avg-score" class="status-indicator good">Qualità Media: -- / 5</div>
+                        <p>Segmenti analizzati: <strong id="stats-total-kms">-- km</strong></p>
                     </div>
                 </div>
             </div>
@@ -63,23 +65,77 @@
             <div class="features-grid">
                 <!-- Card 1: Valhalla & OSM -->
                 <article class="feature-card">
-                    <div class="card-icon">🧭</div>
-                    <h3>Routing Valhalla & OSM</h3>
-                    <p>Segmentazione geometrica della rotta e prima stima di base basata sulle regole OpenStreetMap</p>
+                    <div class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon" style="width: 2em;height: 2em;vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" viewBox="0 0 1024 1024"><path d="M309.312 810.56a53.376 53.376 0 1 0-106.688 0.064 53.376 53.376 0 0 0 106.688-0.064z m64 0a117.44 117.44 0 0 1-234.688 0 117.312 117.312 0 0 1 234.688 0zM821.312 213.312a53.312 53.312 0 1 0-106.624 0 53.312 53.312 0 0 0 106.624 0z m64 0a117.376 117.376 0 1 1-234.752 0 117.376 117.376 0 0 1 234.752 0zM814.976 661.248A110.976 110.976 0 0 0 704 550.272H362.688A187.776 187.776 0 0 1 229.824 229.76a187.712 187.712 0 0 1 132.8-54.912H512a38.4 38.4 0 1 1 0 76.8H362.688a110.976 110.976 0 0 0 0 221.824H704a187.776 187.776 0 0 1 0 375.488H512a38.464 38.464 0 0 1 0-76.8h192a111.04 111.04 0 0 0 110.912-110.912z" fill="#232323" /></svg></div>
+                    <h3>Routing Valhalla - OSM - Google</h3>
+                    <p>Percorso calcolato da GMAPS, segmentazione geometrica effettuata tramite Valhalla e stima iniziale basata su regole OpenStreetMap</p>
                 </article>
 
                 <!-- Card 2: Cache Smart -->
                 <article class="feature-card">
-                    <div class="card-icon">⚡</div>
+                    <div class="card-icon"><svg class="icon" style="width: 2em;height: 2em;vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5 4h1v1H5V4zm2 1h1V4H7v1zm2 0h1V4H9v1zm13-3v11.19l-1-.41V11H3v3h6.69a.962.962 0 0 0 0 1H2V2h20zm-1 5H3v3h18V7zm0-4H3v3h18V3zM6 8H5v1h1V8zm2 0H7v1h1V8zm2 0H9v1h1V8zm-5 4v1h1v-1H5zm2 0v1h1v-1H7zm2 0v1h1v-1H9zm13.55 8.5l-6 2.5-6-2.5 2.3-.96 1.29.54c-.97.405-.872.361-.99.42l3.4 1.42 3.4-1.42c-.123-.055-.023-.012-1-.42l1.29-.54 2.31.96zm0-3l-6 2.5-6-2.5 2.3-.96 1.3.54-1 .42 3.4 1.42 3.4-1.42-1-.42 1.29-.54 2.31.96zm-6.003-4.417l-3.4 1.417 3.4 1.417 3.4-1.417-3.4-1.417m0-1.083l6 2.5-6 2.5-6-2.5 6-2.5z"/><path fill="none" d="M0 0h24v24H0z"/></svg></div>
                     <h3>Cache Spaziale Smart</h3>
-                    <p>Evitiamo ri-analisi inutili salvando i dati validi nel DB. Interveniamo con l'AI solo se oltre il 25% del tratto è datato o mancante.</p>
+                    <p>Evitiamo ri-analisi inutili salvando i dati validi nel DB. Interveniamo con l'AI solo quando necessario in strade con alto rischio di manto stradale dissestato</p>
                 </article>
 
                 <!-- Card 3: Vision AI -->
                 <article class="feature-card">
-                    <div class="card-icon">👁️</div>
+                    <div class="card-icon">
+                        <svg class="icon" style="width: 2em;height: 2em;vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                            <title>ai</title>
+                            <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                <g id="icon" fill="#000000" transform="translate(64.000000, 64.000000)">
+                                    <path d="M320,64 L320,320 L64,320 L64,64 L320,64 Z M171.749388,128 L146.817842,128 L99.4840387,256 L121.976629,256 L130.913039,230.977 L187.575039,230.977 L196.319607,256 L220.167172,256 L171.749388,128 Z M260.093778,128 L237.691519,128 L237.691519,256 L260.093778,256 L260.093778,128 Z M159.094727,149.47526 L181.409039,213.333 L137.135039,213.333 L159.094727,149.47526 Z M341.333333,256 L384,256 L384,298.666667 L341.333333,298.666667 L341.333333,256 Z M85.3333333,341.333333 L128,341.333333 L128,384 L85.3333333,384 L85.3333333,341.333333 Z M170.666667,341.333333 L213.333333,341.333333 L213.333333,384 L170.666667,384 L170.666667,341.333333 Z M85.3333333,0 L128,0 L128,42.6666667 L85.3333333,42.6666667 L85.3333333,0 Z M256,341.333333 L298.666667,341.333333 L298.666667,384 L256,384 L256,341.333333 Z M170.666667,0 L213.333333,0 L213.333333,42.6666667 L170.666667,42.6666667 L170.666667,0 Z M256,0 L298.666667,0 L298.666667,42.6666667 L256,42.6666667 L256,0 Z M341.333333,170.666667 L384,170.666667 L384,213.333333 L341.333333,213.333333 L341.333333,170.666667 Z M0,256 L42.6666667,256 L42.6666667,298.666667 L0,298.666667 L0,256 Z M341.333333,85.3333333 L384,85.3333333 L384,128 L341.333333,128 L341.333333,85.3333333 Z M0,170.666667 L42.6666667,170.666667 L42.6666667,213.333333 L0,213.333333 L0,170.666667 Z M0,85.3333333 L42.6666667,85.3333333 L42.6666667,128 L0,128 L0,85.3333333 Z" id="Combined-Shape"></path>
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
                     <h3>Computer Vision AI</h3>
-                    <p>Valutazione fotografica automatica sui segmenti stradali degradati o privi di dati OSM affidabili.</p>
+                    <p>Valutazione fotografica automatica sui segmenti stradali degradati o privi di dati OSM affidabili</p>
+                </article>
+            </div>
+        </section>
+
+        <section id="poi-features" class="features-section">
+            <div class="section-title">
+                <h2>Scopri i Punti di Interesse lungo la rotta</h2>
+                <p>Ricerca geografica ad alte prestazioni per trovare solo ciò che ti serve davvero lungo il percorso</p>
+            </div>
+
+            <div class="features-grid">
+                <!-- POI Card 1: PostGIS -->
+                <article class="feature-card">
+                    <div class="card-icon">
+                        <svg class="icon" style="width: 2em;height: 2em;vertical-align: middle;overflow: hidden;" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                    </div>
+                    <h3>Database Spaziale PostGIS</h3>
+                    <p>I Punti di Interesse OpenStreetMap sono indicizzati su PostgreSQL/PostGIS in modo da essere recuperati tramite query geografiche</p>
+                </article>
+
+                <!-- POI Card 2: Corridoio sul percorso -->
+                <article class="feature-card">
+                    <div class="card-icon">
+                        <svg class="icon" style="width: 2em;height: 2em;vertical-align: middle;overflow: hidden;" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                    </div>
+                    <h3>Ricerca a Corridoio</h3>
+                    <p>Il fetching avviene semplificando il percorso in un numero finito di punti su cui viene fatta la ricerca entro un raggio imposto</p>
+                </article>
+
+                <!-- POI Card 3: Filtri e Schede -->
+                <article class="feature-card">
+                    <div class="card-icon">
+                        <svg class="icon" style="width: 2em;height: 2em;vertical-align: middle;overflow: hidden;" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                    </div>
+                    <h3>Filtri Bilanciati & Dettagli</h3>
+                    <p>Scegli tra benzinai, ristorazione, officine, cultura e natura: i risultati sono bilanciati per categoria e ordinati per vicinanza, con orari e indicazioni dirette su Maps.</p>
                 </article>
             </div>
         </section>
@@ -87,14 +143,16 @@
 
     <footer class="main-footer">
         <div class="footer-content">
-            <p>&copy; 2026 RoadQualityAI — Progetto di Classificazione & Routing Stradale</p>
+            <p>&copy; 2026 RoadIVY — Progetto di Classificazione & Routing Stradale</p>
             <ul class="footer-links">
-                <li><a href="dashboard.html">Mappa</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="favorites.html">Preferiti</a></li>
                 <li><a href="auth.html">Accedi</a></li>
             </ul>
         </div>
     </footer>
 
     <script src="js/session.js"></script>
+    <script src="js/index.js"></script>
 </body>
 </html>

@@ -132,3 +132,24 @@ class PoisResponse(BaseModel):
     lat: float
     lng: float
     distance_m: float
+
+
+class RouteComputeRequest(BaseModel):
+    """Payload di richiesta per il calcolo percorsi tramite proxy backend Google Routes API."""
+    origin_place_id: str = Field(..., min_length=1)
+    destination_place_id: str = Field(..., min_length=1)
+    avoid_tolls: bool = True
+
+
+class ComputedRoutePolyline(BaseModel):
+    encodedPolyline: str
+
+
+class ComputedRouteItem(BaseModel):
+    distanceMeters: int
+    duration: str
+    polyline: ComputedRoutePolyline
+
+
+class RouteComputeResponse(BaseModel):
+    routes: List[ComputedRouteItem] = Field(default_factory=list)

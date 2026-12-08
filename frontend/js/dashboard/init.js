@@ -401,7 +401,8 @@ function initMap() {
 
     map = new google.maps.Map(elemMapContainer, {
         center: CENTER_COORDINATES_NORTHERN_ITALY,
-        zoom: 7
+        zoom: 7,
+        gestureHandling: "greedy"
     });
 
     const opzioniRicerca = {

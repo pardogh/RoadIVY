@@ -16,7 +16,6 @@ const CENTER_COORDINATES_NORTHERN_ITALY = {
 
 const MAX_WAY_POINTS_DESKTOP = 9;
 
-const API_KEY = "AIzaSyB5nZ1NHLLaJ3fy5YZMymoJAkEjwYCUx_4";
 const BACKEND_BASE_URL = "http://localhost:8000/api/routes";
 const FAVORITES_BASE_URL = "http://localhost:8000/api/favorites";
 
@@ -134,7 +133,7 @@ const elemMapLegendTitle = document.getElementById("map-legend-title");
 const elemMapLegendList = document.getElementById("map-legend-list");
 const elemBtnShowAllRoutes = document.getElementById("btn-show-all-routes");
 const elemBtnClearInputs = document.getElementById("btn-clear-inputs");
-const elemChkIncludeHighways = document.getElementById("chk-include-highways");
+const elemChkAvoidTolls = document.getElementById("chk-avoid-tolls");
 const elemPoiBlock = document.getElementById("poi-block");
 const elemPoiCategoriesWrapper = document.getElementById("poi-categories-wrapper");
 const elemPoiTrigger = document.getElementById("poi-trigger");

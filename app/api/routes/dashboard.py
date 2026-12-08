@@ -1,12 +1,13 @@
 import uuid
 import polyline as poly_lib
 from typing import Optional
+from requests import RequestException
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.route import RouteSummaryResponse, RouteClassificationResponse, RouteClassifyRequest, PoisRequest, PoisResponse
+from app.schemas.route import RouteSummaryResponse, RouteClassificationResponse, RouteClassifyRequest, PoisRequest, PoisResponse, RouteComputeRequest, RouteComputeResponse
 from app.models import GoogleMapsRoute, CachedRouteData
 from app.db.repository import get_pois_along_route
 
@@ -14,12 +15,35 @@ from app.services import route_cache
 from app.services.route_classifier import classify_road_segments
 from app.services.route_evaluator import evaluate_road
 from app.services.valhalla_client import get_segments
+from app.services.google_client import call_compute_routes
 from app.utils.segments_functions_util import get_meters_by_road_type, get_meters_by_non_classifier_segments
 from app.schemas.mappers import map_segment_initial_classification_to_basicSegmentResponse, map_summary_to_routeSummaryResponse
 
 from concurrent.futures import ThreadPoolExecutor
 
 router = APIRouter()
+
+@router.post("/compute", response_model=RouteComputeResponse)
+def compute_route(
+    payload: RouteComputeRequest
+):
+    if not payload:
+        raise HTTPException(status_code=404, detail="Empty Payload")
+
+    try:
+        data = call_compute_routes(
+            origin_place_id=payload.origin_place_id, 
+            destination_place_id=payload.destination_place_id,
+            avoidTolls=payload.avoid_tolls
+        )
+
+        return {
+            "routes": data.get("routes", [])
+        }
+    except RequestException as e:
+        detail = e.response.text if e.response is not None else str(e)
+        raise HTTPException(status_code=502, detail=detail)
+    
 
 @router.post("/classify-batch", response_model=list[RouteClassificationResponse])
 def classify_routes_batch(
@@ -113,4 +137,3 @@ def get_pois(
         radius_m=payload.radius_m,
         limit=payload.limit
     )
-    # TODO: implementare richiesta tramite query db, return dati diretto grazie a traduzione pydantic

@@ -406,6 +406,72 @@ function clearPoiMarkers() {
     }
 }
 
+const POI_SUBCATEGORY_LABELS = {
+    fuel: "Distributore",
+    charging_station: "Colonnina ricarica",
+    restaurant: "Ristorante",
+    cafe: "Bar / Caffè",
+    bar: "Bar",
+    pub: "Pub",
+    fast_food: "Fast food",
+    ice_cream: "Gelateria",
+    car_repair: "Autofficina",
+    tyres: "Gommista",
+    motorcycle: "Officina moto",
+    museum: "Museo",
+    castle: "Castello",
+    monument: "Monumento",
+    memorial: "Memoriale",
+    ruins: "Rovine storiche",
+    archaeological_site: "Sito archeologico",
+    attraction: "Attrazione",
+    viewpoint: "Belvedere",
+    peak: "Vetta / Passo",
+    waterfall: "Cascata",
+    park: "Parco",
+    picnic_site: "Area picnic",
+    camp_site: "Campeggio"
+};
+
+function formatPoiSubcategory(rawSubcategory) {
+    if (!rawSubcategory) return "";
+    const key = String(rawSubcategory).trim().toLowerCase();
+    if (POI_SUBCATEGORY_LABELS[key]) return POI_SUBCATEGORY_LABELS[key];
+    const cleaned = key.replace(/_/g, " ");
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function formatOpeningHoursHtml(rawHours) {
+    if (!rawHours || !String(rawHours).trim()) {
+        return `<span class="poi-hours-empty">Orari non disponibili</span>`;
+    }
+
+    const trimmed = String(rawHours).trim();
+    if (trimmed === "24/7") {
+        return `<span class="poi-hours-pill is-247">Aperto 24/7</span>`;
+    }
+
+    const translated = trimmed
+        .replace(/\bMo\b/g, "Lun")
+        .replace(/\bTu\b/g, "Mar")
+        .replace(/\bWe\b/g, "Mer")
+        .replace(/\bTh\b/g, "Gio")
+        .replace(/\bFr\b/g, "Ven")
+        .replace(/\bSa\b/g, "Sab")
+        .replace(/\bSu\b/g, "Dom")
+        .replace(/\bPH\b/g, "Festivi")
+        .replace(/\boff\b/gi, "Chiuso");
+
+    const lines = translated
+        .split(";")
+        .map(part => part.trim())
+        .filter(Boolean);
+
+    return lines
+        .map(line => `<span class="poi-hours-line">${escapeHtml(line)}</span>`)
+        .join("");
+}
+
 function drawPoiMarkers(pois) {
     clearPoiMarkers();
     if (!map || !Array.isArray(pois) || pois.length === 0) return;
@@ -432,31 +498,57 @@ function drawPoiMarkers(pois) {
         });
 
         marker.addListener("click", () => {
-            const subLabel = poi.subcategory
-                ? escapeHtml(String(poi.subcategory).replace(/_/g, " "))
-                : "";
-            const brandHtml =
-                poi.brand && poi.brand !== poi.name
-                    ? `<p class="poi-infowindow-meta"><strong>Brand:</strong> ${escapeHtml(poi.brand)}</p>`
-                    : "";
-            const hoursHtml = poi.opening_hours
-                ? `<p class="poi-infowindow-meta"><strong>Orari:</strong> ${escapeHtml(poi.opening_hours)}</p>`
-                : "";
-            const distHtml =
-                poi.distance_m != null
-                    ? `<p class="poi-infowindow-meta"><strong>Distanza dal percorso:</strong> ${formatDistance(poi.distance_m)}</p>`
-                    : "";
+            const subLabel = formatPoiSubcategory(poi.subcategory);
+            const showBrand = Boolean(poi.brand && poi.brand !== poi.name);
+            const distText = poi.distance_m != null ? `${formatDistance(poi.distance_m)} dal percorso` : null;
+            const coordsText = `${Number(poi.lat).toFixed(4)}, ${Number(poi.lng).toFixed(4)}`;
+            const hoursContent = formatOpeningHoursHtml(poi.opening_hours);
             const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${poi.lat},${poi.lng}`)}`;
+            const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${poi.lat},${poi.lng}`)}`;
 
             poiInfoWindow.setContent(`
-                <div class="poi-infowindow">
-                    <span class="poi-infowindow-badge" style="background-color: ${cfg.color};">${escapeHtml(cfg.label)}</span>
-                    <h4 class="poi-infowindow-title">${escapeHtml(title)}</h4>
-                    ${subLabel ? `<p class="poi-infowindow-meta">${subLabel}</p>` : ""}
-                    ${brandHtml}
-                    ${distHtml}
-                    ${hoursHtml}
-                    <a class="poi-infowindow-link" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">Apri su Google Maps →</a>
+                <div class="poi-infowindow" style="--poi-accent: ${cfg.color};">
+                    <div class="poi-iw-header">
+                        <div class="poi-iw-badges">
+                            <span class="poi-infowindow-badge" style="background-color: ${cfg.color};">${escapeHtml(cfg.label)}</span>
+                            ${subLabel ? `<span class="poi-iw-subbadge">${escapeHtml(subLabel)}</span>` : ""}
+                        </div>
+                        <h4 class="poi-infowindow-title">${escapeHtml(title)}</h4>
+                        ${showBrand ? `<div class="poi-iw-brand">${escapeHtml(poi.brand)}</div>` : ""}
+                    </div>
+
+                    <div class="poi-iw-details">
+                        ${distText ? `
+                            <div class="poi-iw-row">
+                                <svg class="poi-iw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                <span>${escapeHtml(distText)}</span>
+                            </div>
+                        ` : ""}
+
+                        <div class="poi-iw-row poi-iw-row-hours">
+                            <svg class="poi-iw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <div class="poi-iw-hours-list">${hoursContent}</div>
+                        </div>
+
+                        <div class="poi-iw-row poi-iw-coords">
+                            <svg class="poi-iw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                            </svg>
+                            <span>${coordsText}</span>
+                        </div>
+                    </div>
+
+                    <div class="poi-iw-actions">
+                        <a class="poi-iw-btn poi-iw-btn-primary" href="${dirUrl}" target="_blank" rel="noopener noreferrer">Indicazioni</a>
+                        <a class="poi-iw-btn poi-iw-btn-secondary" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">Apri su Maps ↗</a>
+                    </div>
                 </div>
             `);
             poiInfoWindow.open({ anchor: marker, map: map });

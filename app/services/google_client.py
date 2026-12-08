@@ -26,19 +26,24 @@ class GoogleApiError(Exception):
 def parse_durationString(duration: str):
     return duration.removesuffix("s")
     
-def call_compute_routes(starting_point: str, destination_point: str, avoidTolls: bool) -> dict:
+def call_compute_routes(origin_place_id: str, destination_place_id: str, avoidTolls: bool) -> dict:
     
     origin = {
-        "address" : starting_point
+        
+        "placeId": origin_place_id
+        
     }
 
     destination = {
-        "address" : destination_point
+        
+        "placeId": destination_place_id
+        
     }
 
     headers = {
         "X-Goog-Api-Key": API_KEY,
-        "X-Goog-FieldMask":"routes.duration,routes.distanceMeters,routes.polyline"
+        "X-Goog-FieldMask":"routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline",
+        "Content-Type": "application/json"
     }
 
     payload = {
@@ -58,7 +63,7 @@ def call_compute_routes(starting_point: str, destination_point: str, avoidTolls:
         json=payload,
         timeout=30
     )
-    print(response.text)
+
     response.raise_for_status()
 
     return response.json()

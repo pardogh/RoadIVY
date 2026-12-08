@@ -100,24 +100,74 @@ def evaluate_road(route: GoogleMapsRoute, pairs: list[SegmentTuple], cache_dict:
             osm_prior = osm_classifier.classify(seg.segment)
             apply_bayesian_fusion(seg, osm_prior)
 
-    print(f"\n=== Riepilogo Chunk ({len(chunks)} totali, budget usato: {MAX_AI_SAMPLES_PER_ROUTE - remaining_budget}/{MAX_AI_SAMPLES_PER_ROUTE}) ===")
-    for index, chunk in enumerate(chunks):
-        if id(chunk) in fresh_ai_chunk_ids:
-            origin = "FRESH_AI"
-        elif any(seg.segment.segment_key in cache_dict for seg in chunk.segments):
-            origin = "DB_CACHE"
+    fresh_ai_keys = {
+        seg.segment.segment_key
+        for chunk in chunks
+        if id(chunk) in fresh_ai_chunk_ids
+        for seg in chunk.segments
+    }
+
+    print(
+        f"\n=== Percorso Completo ({route.distance_m / 1000:.1f} km | "
+        f"chunk AI candidati: {len(chunks)} | budget usato: {MAX_AI_SAMPLES_PER_ROUTE - remaining_budget}/{MAX_AI_SAMPLES_PER_ROUTE}) ==="
+    )
+
+    blocks = []
+    for val_seg, class_seg in pairs:
+        if class_seg is None:
+            origin = "UNRATED"
+            road_type = "none"
+            score = 0.0
+            conf = 0.0
+            imagery = None
         else:
-            origin = "OSM_ONLY"
+            if val_seg.segment_key in fresh_ai_keys:
+                origin = "FRESH_AI"
+            elif val_seg.segment_key in cache_dict:
+                origin = "DB_CACHE"
+            else:
+                origin = "OSM_ONLY"
+            road_type = class_seg.road_type
+            score = class_seg.condition_score
+            conf = class_seg.confidence
+            imagery = class_seg.imagery_date
 
-        first_seg = chunk.segments[0] if chunk.segments else None
-        score = first_seg.condition_score if first_seg else 0.0
-        conf = first_seg.confidence if first_seg else 0.0
-        imagery = first_seg.imagery_date if first_seg else None
+        if blocks and blocks[-1]["origin"] == origin and blocks[-1]["road_type"] == road_type:
+            b = blocks[-1]
+            b["length"] += val_seg.length
+            b["w_score"] += score * val_seg.length
+            b["w_conf"] += conf * val_seg.length
+            b["segs"] += 1
+            if imagery and (b["imagery"] is None or imagery < b["imagery"]):
+                b["imagery"] = imagery
+        else:
+            blocks.append({
+                "origin": origin,
+                "road_type": road_type,
+                "length": val_seg.length,
+                "w_score": score * val_seg.length,
+                "w_conf": conf * val_seg.length,
+                "imagery": imagery,
+                "segs": 1,
+                "start_coord": val_seg.coords[0] if val_seg.coords else None,
+            })
 
+    cum_m = 0.0
+    for idx, b in enumerate(blocks):
+        start_km = cum_m / 1000.0
+        cum_m += b["length"]
+        end_km = cum_m / 1000.0
+        avg_score = b["w_score"] / b["length"] if b["length"] > 0 else 0.0
+        avg_conf = b["w_conf"] / b["length"] if b["length"] > 0 else 0.0
+        coord_str = (
+            f"({b['start_coord'][0]:.5f},{b['start_coord'][1]:.5f})"
+            if b["start_coord"]
+            else "(N/A)"
+        )
         print(
-            f"Chunk {index:02d} | {origin:<8} | {chunk.road_type:<9} | {chunk.length:5.0f}m "
-            f"| prio={chunk.priority_score:.2f} | score={score:.1f} | conf={conf:.2f} "
-            f"| imagery={imagery} | segs={len(chunk.segments)}"
+            f"Tratto {idx:02d} | {start_km:5.1f}->{end_km:5.1f}km ({b['length']:5.0f}m) "
+            f"| {b['origin']:<8} | {b['road_type']:<9} | score={avg_score:.1f} | conf={avg_conf:.2f} "
+            f"| img={str(b['imagery']):<10} | segs={b['segs']:<3} | start={coord_str}"
         )
 
     return summarize(pairs, route)

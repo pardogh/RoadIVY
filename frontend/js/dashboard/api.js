@@ -55,25 +55,17 @@ async function handleRouteSelection(routeIndex) {
 }
 
 async function calculateRoute(placePartenza, placeDestinazione) {
-    const url = "https://routes.googleapis.com/directions/v2:computeRoutes";
+    const url = `${BACKEND_BASE_URL}/compute`;
 
     const headers = {
-        "X-Goog-Api-Key": API_KEY,
-        "X-Goog-FieldMask": "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline",
-        "Content-Type": "application/json",
+        "Content-Type": "application/json"
     };
 
-    const includeHighways = Boolean(elemChkIncludeHighways?.checked);
 
     const requestBody = {
-        origin: { placeId: placePartenza.place_id },
-        destination: { placeId: placeDestinazione.place_id },
-        travelMode: "DRIVE",
-        computeAlternativeRoutes: true,
-        routeModifiers: {
-            avoidTolls: !includeHighways,
-            avoidHighways: !includeHighways
-        },
+        origin_place_id: placePartenza.place_id,
+        destination_place_id: placeDestinazione.place_id,
+        avoid_tolls: Boolean(elemChkAvoidTolls?.checked),
     };
 
     try {
@@ -82,6 +74,12 @@ async function calculateRoute(placePartenza, placeDestinazione) {
             headers: headers,
             body: JSON.stringify(requestBody)
         });
+
+        if (!response.ok){
+            showToast(messaggio="Errore nella richiesta", "error");
+            return;
+        }
+
         const data = await response.json();
 
         if (data.error) {
