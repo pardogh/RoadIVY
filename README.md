@@ -33,9 +33,9 @@ flowchart LR
     U <-->|"HTTP/JSON + JWT"| API
     API -->|"Proxy calcolo rotte"| GR
     API -->|"Map matching /trace_attributes"| VAL
-    API <-->|"Cache segmenti + POI PostGIS + Utenti"| DB
-    API -->|"Fetch foto con heading + metadata date"| SV
-    API -->|"Valutazione manto stradale (JSON)"| AI
+    API <-->|"Cache segmenti + POI PostGIS + Utenti + Percorsi Salvati"| DB
+    API -->|"Fetch immagini streetview + metadata date"| SV
+    API -->|"Valutazione manto stradale"| AI
 ```
 
 ### Pipeline di classificazione e valutazione a 3 livelli

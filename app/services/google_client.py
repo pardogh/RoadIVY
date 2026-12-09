@@ -106,7 +106,7 @@ def check_streetview_metadata(coordinates: Coord) -> tuple[bool, Optional[date]]
         f"key={API_KEY}"
     )
 
-    response = requests.get(maps_url) 
+    response = requests.get(maps_url, timeout=15) 
     response.raise_for_status()
 
     response_json = response.json()
@@ -143,7 +143,7 @@ def fetch_streetview_image(sample_point: SamplePoint) -> tuple[Optional[bytes], 
 
         maps_url += f"&heading={sample_point.heading:.1f}" if sample_point.heading is not None else ""
         
-        response = requests.get(maps_url)
+        response = requests.get(maps_url, timeout=15)
         response.raise_for_status()
 
         if response.status_code == 200:

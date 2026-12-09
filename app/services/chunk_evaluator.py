@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from logging import warning
 from datetime import date
 from typing import Optional
+import requests
 
 from app.models import Coord, SegmentsChunk, SamplePoint
 from app.services.google_client import GoogleApiError, fetch_streetview_image
@@ -18,8 +19,8 @@ def evaluate_coord(samplePoint: SamplePoint) -> tuple[RoadConditionResult, Optio
     image_date = None
     try:
         image, image_date = fetch_streetview_image(sample_point=samplePoint)
-    except GoogleApiError as e:
-        warning(f"Street View API error for coordinate {samplePoint.coord}: {e}")
+    except (GoogleApiError, requests.RequestException) as e:
+        warning(f"Street View error for coordinate {samplePoint.coord}: {e}")
 
     if image is None:
         return (
