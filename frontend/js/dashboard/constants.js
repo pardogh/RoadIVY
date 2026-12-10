@@ -108,6 +108,7 @@ let markerPartenza;
 let markerDestinazione;
 let basicPolylines = [];
 let detailedSegments = [];
+let routeLabelOverlays = [];
 let poiMarkers = [];
 let poiInfoWindow = null;
 

@@ -41,8 +41,10 @@ function escapeHtml(str) {
 function clearMap() {
     basicPolylines.forEach(elem => elem.setMap(null));
     detailedSegments.forEach(elem => elem.setMap(null));
+    routeLabelOverlays.forEach(overlay => overlay.setMap(null));
     basicPolylines = [];
     detailedSegments = [];
+    routeLabelOverlays = [];
 }
 
 function decodeEncodedPolylineJS(encoded) {

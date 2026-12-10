@@ -9,7 +9,8 @@ from app.db.repository import get_segments_global_stats
 
 router = APIRouter()
 
-@router.get("/", response_model=GlobalStatsResponse)
+@router.get("", response_model=GlobalStatsResponse)
+@router.get("/", response_model=GlobalStatsResponse, include_in_schema=False)
 def get_global_stats(
     db: Session = Depends(get_db)
 ):

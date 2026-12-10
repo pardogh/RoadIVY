@@ -178,6 +178,139 @@ function drawRoadTypeRoute(segments, shouldClear = true, routeIndex = null) {
     });
 }
 
+function _toLatLngLiteral(pt) {
+    if (!pt) return null;
+    if (typeof pt.lat === "function") {
+        return { lat: pt.lat(), lng: pt.lng() };
+    }
+    return { lat: Number(pt.lat), lng: Number(pt.lng) };
+}
+
+function _pickLabelPositionForRoute(routeIndex, allPaths) {
+    const path = allPaths[routeIndex];
+    if (!path || path.length === 0) return null;
+
+    const fallbackRatios = [0.35, 0.5, 0.65];
+    const fallbackIdx = Math.min(
+        path.length - 1,
+        Math.floor(path.length * fallbackRatios[routeIndex % fallbackRatios.length])
+    );
+
+    if (allPaths.length <= 1 || path.length < 5) {
+        return _toLatLngLiteral(path[fallbackIdx]);
+    }
+
+    // Campiona ~24 candidati tra il 20% e l'80% del percorso e sceglie il più lontano dagli altri percorsi
+    const startIdx = Math.floor(path.length * 0.2);
+    const endIdx = Math.floor(path.length * 0.8);
+    const step = Math.max(1, Math.floor((endIdx - startIdx) / 24));
+
+    const otherSamples = [];
+    allPaths.forEach((otherPath, idx) => {
+        if (idx === routeIndex || !otherPath || otherPath.length === 0) return;
+        const oStep = Math.max(1, Math.floor(otherPath.length / 80));
+        for (let j = 0; j < otherPath.length; j += oStep) {
+            otherSamples.push(_toLatLngLiteral(otherPath[j]));
+        }
+    });
+
+    if (otherSamples.length === 0) {
+        return _toLatLngLiteral(path[fallbackIdx]);
+    }
+
+    let bestPt = _toLatLngLiteral(path[fallbackIdx]);
+    let bestMinDistSq = -1;
+
+    for (let i = startIdx; i <= endIdx; i += step) {
+        const cand = _toLatLngLiteral(path[i]);
+        let minDistSq = Infinity;
+        for (let k = 0; k < otherSamples.length; k++) {
+            const dLat = cand.lat - otherSamples[k].lat;
+            const dLng = cand.lng - otherSamples[k].lng;
+            const dSq = dLat * dLat + dLng * dLng;
+            if (dSq < minDistSq) minDistSq = dSq;
+        }
+        if (minDistSq > bestMinDistSq) {
+            bestMinDistSq = minDistSq;
+            bestPt = cand;
+        }
+    }
+
+    return bestPt;
+}
+
+function _createRouteLabelOverlay(position, route, routeIndex) {
+    const routeColor = getBasicRouteColor(routeIndex);
+    const durationText = formatDuration(route.duration);
+    const distanceText = formatDistance(route.distanceMeters);
+
+    const overlay = new google.maps.OverlayView();
+    overlay.position = new google.maps.LatLng(position.lat, position.lng);
+    overlay.div = null;
+
+    overlay.onAdd = function () {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "map-route-label";
+        btn.style.setProperty("--route-label-color", routeColor);
+        btn.title = `Opzione ${routeIndex + 1} — ${durationText} (${distanceText})`;
+        btn.innerHTML = `
+            <span class="map-route-label-dot"></span>
+            <span class="map-route-label-time">${escapeHtml(durationText)}</span>
+            <span class="map-route-label-sep">·</span>
+            <span class="map-route-label-dist">${escapeHtml(distanceText)}</span>
+        `;
+
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            handleBasicCardSelection(routeIndex);
+        });
+
+        this.div = btn;
+        const panes = this.getPanes();
+        if (panes && panes.overlayMouseTarget) {
+            panes.overlayMouseTarget.appendChild(btn);
+        }
+    };
+
+    overlay.draw = function () {
+        if (!this.div) return;
+        const projection = this.getProjection();
+        if (!projection) return;
+        const point = projection.fromLatLngToDivPixel(this.position);
+        if (!point) return;
+        this.div.style.left = `${point.x}px`;
+        this.div.style.top = `${point.y}px`;
+    };
+
+    overlay.onRemove = function () {
+        if (this.div && this.div.parentNode) {
+            this.div.parentNode.removeChild(this.div);
+        }
+        this.div = null;
+    };
+
+    overlay.setMap(map);
+    return overlay;
+}
+
+function renderRouteLabels(routeIndices) {
+    if (!map || !savedGoogleRoutes || savedGoogleRoutes.length === 0) return;
+
+    routeLabelOverlays.forEach(ov => ov.setMap(null));
+    routeLabelOverlays = [];
+
+    const allPaths = savedGoogleRoutes.map(r => decodePolylineFromRoute(r));
+
+    routeIndices.forEach(idx => {
+        const route = savedGoogleRoutes[idx];
+        if (!route) return;
+        const pos = _pickLabelPositionForRoute(idx, allPaths);
+        if (!pos) return;
+        routeLabelOverlays.push(_createRouteLabelOverlay(pos, route, idx));
+    });
+}
+
 function showAllRoadTypeRoutes() {
     if (!savedGoogleRoutes || savedGoogleRoutes.length === 0) return;
 
@@ -192,6 +325,7 @@ function showAllRoadTypeRoutes() {
         }
     });
 
+    renderRouteLabels(savedGoogleRoutes.map((_, i) => i));
     highlightSelectedCard(null);
     updateMapLegend("road_type");
     updateMapControlsState();
@@ -249,6 +383,7 @@ function setMapViewMode(mode) {
 
         currentMapViewMode = "road_type";
         drawRoadTypeRoute(sourceData.classified_segments || [], true);
+        renderRouteLabels([selectedRouteIndex]);
         updateMapLegend(currentMapViewMode);
         updateMapControlsState();
         return;
@@ -265,6 +400,7 @@ function setMapViewMode(mode) {
 
         currentMapViewMode = "quality";
         drawEvaluatedRoute(summaryData);
+        renderRouteLabels([selectedRouteIndex]);
         updateMapLegend(currentMapViewMode);
         updateMapControlsState();
     }
@@ -335,6 +471,7 @@ function showAllBasicRoutes() {
         drawBasicRoute(route, index, totalRoutes);
     });
 
+    renderRouteLabels(savedGoogleRoutes.map((_, i) => i));
     highlightSelectedCard(null);
     updateMapControlsState();
     updateMapLegend("basic");
@@ -349,6 +486,7 @@ function showSingleBasicRoute(routeIndex) {
     currentMapViewMode = "basic";
 
     drawBasicRoute(googleRoute, routeIndex);
+    renderRouteLabels([routeIndex]);
 
     highlightSelectedCard(routeIndex);
     updateMapControlsState();

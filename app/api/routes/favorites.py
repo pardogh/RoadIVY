@@ -10,7 +10,8 @@ from app.api.deps import get_current_user
 
 router = APIRouter()
 
-@router.get("/", response_model=list[SavedRouteResponse])
+@router.get("", response_model=list[SavedRouteResponse])
+@router.get("/", response_model=list[SavedRouteResponse], include_in_schema=False)
 def get_user_favorite_routes(
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_user)
@@ -45,7 +46,8 @@ def delete_user_favorite_route(
 
     return DeleteRouteResponse(route_key=route_key)
     
-@router.post("/", response_model=SavedRouteConfirm, status_code=201)
+@router.post("", response_model=SavedRouteConfirm, status_code=201)
+@router.post("/", response_model=SavedRouteConfirm, status_code=201, include_in_schema=False)
 def save_user_favorite_route(
     payload: RouteSaveRequest,
     db: Session = Depends(get_db),

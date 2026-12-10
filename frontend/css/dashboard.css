@@ -1715,6 +1715,57 @@ html {
     margin: 0;
 }
 
+/* Etichette flottanti tempo + distanza sui percorsi in mappa */
+.map-route-label {
+    position: absolute;
+    transform: translate(-50%, -115%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.24rem 0.58rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid var(--route-label-color, #2563eb);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+    font-family: var(--font-sans, sans-serif);
+    font-size: 0.74rem;
+    line-height: 1.15;
+    color: #0f172a;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    z-index: 40;
+}
+
+.map-route-label:hover {
+    transform: translate(-50%, -122%) scale(1.04);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.28);
+    z-index: 60;
+}
+
+.map-route-label-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--route-label-color, #2563eb);
+    flex-shrink: 0;
+}
+
+.map-route-label-time {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.map-route-label-sep {
+    color: #94a3b8;
+    font-weight: 700;
+}
+
+.map-route-label-dist {
+    font-weight: 500;
+    color: #475569;
+}
+
 .btn-clear-inputs[hidden] {
     display: none;
 }
