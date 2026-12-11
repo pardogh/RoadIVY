@@ -140,6 +140,9 @@ VALHALLA_URL=http://localhost:8002
 # Chiave server-side Google Maps (Routes API + Street View Static API)
 GOOGLE_MAPS_API_KEY=la_tua_chiave_backend
 
+# Chiave client-side Google Maps (Maps JavaScript API + Places API + Geocoding API)
+GOOGLE_MAPS_FRONTEND_API_KEY=la_tua_chiave_frontend
+
 # Chiave Google AI Studio (Gemini Vision)
 GEMINI_API_KEY=la_tua_chiave_gemini
 
