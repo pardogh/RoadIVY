@@ -208,7 +208,7 @@ ul {
     /* L'overlay è quel linear-gradient semi-trasparente bianco/grigio chiaro */
     background-image: 
         linear-gradient(rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.7)), 
-        url('../assets/images/index_background.jpg');
+        url('../assets/images/index_background.webp');
     background-size: cover;
     background-position: center;
     background-attachment: fixed; /* <--- QUESTO CREA L'EFFETTO "SCORRIMENTO" */

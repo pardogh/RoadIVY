@@ -34,13 +34,27 @@ function renderRoutesCards(routes) {
         const isTitleEmpty = customTitle === "";
         const isFavorite = Boolean(favoriteRouteKeys[index]);
 
+        const startLabel =
+            selectedPlacePartenza?.name ||
+            document.getElementById("route-start")?.value ||
+            selectedPlacePartenza?.formatted_address ||
+            "";
+        const endLabel =
+            selectedPlaceDestinazione?.name ||
+            document.getElementById("route-end")?.value ||
+            selectedPlaceDestinazione?.formatted_address ||
+            "";
+
+        const previewSvg = buildRoutePreviewSvg(route, routeColor, `dash-${index}`, {
+            startLabel,
+            endLabel,
+        });
+
         const htmlCard = `
         <article class="route-card" data-route-index="${index}" style="--route-color: ${routeColor};">
             <div class="card-image-wrapper">
                 <div class="card-placeholder-map">
-                    <svg fill="currentColor" viewBox="0 0 24 24" width="48" height="48">
-                        <path d="M9 20.5L3 17.5V3.5L9 6.5M9 20.5L15 17.5M9 20.5V6.5M15 17.5L21 20.5V6.5L15 3.5M15 17.5V3.5M9 6.5L15 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
+                    ${previewSvg}
                 </div>
 
                 <div class="card-title-box ${isTitleEmpty ? "is-empty" : ""}" title="${isTitleEmpty ? "Clicca per aggiungere un titolo" : escapeHtml(customTitle)}">

@@ -94,7 +94,7 @@ class RouteSummaryResponse(BaseModel):
         ..., description="Lista dettagliata di tutti i segmenti che compongono la rotta"
     )
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True)   # serve nel caso in cui nella definizione dell'oggetto non passi un formato json ma magari uno schema sqlalchemy
 
 
 class RouteClassifyRequest(BaseModel):

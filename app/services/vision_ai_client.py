@@ -62,8 +62,6 @@ Rate the road surface realistically for everyday driving using 0.5-point increme
 
 Use half-points (e.g. 2.5, 3.5, 4.5) whenever a road sits between two anchors. Do not give 4.0+ to narrow unmarked rural roads or to roads with potholes."""
 
-# TODO: Abbinare ai voti un +/- coefficiente decimale per indicare presenza di punti molto rovinati o punti a favore
-
 RESPONSE_CONFIG = types.GenerateContentConfig(
     response_mime_type="application/json",
     response_schema=RoadConditionResult,
@@ -183,7 +181,6 @@ def analyze_road_image(image_in_bytes: bytes, mime_type: str = "image/jpeg") -> 
 
 
 def main() -> None:
-    # Assume il file si trovi in app/services/<file>.py; regola parents[2] se la profondità è diversa
     sample_path = Path(__file__).resolve().parents[2] / "tests" / "data" / "strada_percorso_0.png"
     with sample_path.open("rb") as f:
         result = analyze_road_image(f.read(), mime_type="image/png")

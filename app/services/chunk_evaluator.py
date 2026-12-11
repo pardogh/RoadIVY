@@ -1,16 +1,33 @@
 from concurrent.futures import ThreadPoolExecutor
 from logging import warning
 from datetime import date
+from pathlib import Path
 from typing import Optional
 import requests
 
 from app.models import Coord, SegmentsChunk, SamplePoint
 from app.services.google_client import GoogleApiError, fetch_streetview_image
 from app.services.vision_ai_client import RoadConditionResult, analyze_road_image
-from app.utils.geometry import ROAD_TYPE_AI_POLICY
+from app.utils.geometry import ROAD_TYPE_AI_POLICY, MIN_LENGTH_FOR_TWO_SAMPLES_M
 
 MAX_EVALUATION_WORKERS = 5
 FALLBACK_ISSUE = "evaluation_fallback_api_unavailable"
+SINGLE_SAMPLE_LONG_CHUNK_CONF_PENALTY = 0.70
+
+SAVE_DEBUG_STREETVIEW_IMAGES = False
+DEBUG_STREETVIEW_DIR = Path("debug_streetview")
+    
+def _save_debug_streetview_image(
+    image: bytes,
+    sample_point: SamplePoint,
+    image_date: Optional[date],
+) -> None:
+    DEBUG_STREETVIEW_DIR.mkdir(parents=True, exist_ok=True)
+    lat, lng = sample_point.coord
+    hdg = f"{sample_point.heading:.0f}" if sample_point.heading is not None else "none"
+    date_str = image_date.isoformat() if image_date else "nodate"
+    filename = f"{lat:.5f}_{lng:.5f}_hdg{hdg}_{date_str}.jpg"
+    (DEBUG_STREETVIEW_DIR / filename).write_bytes(image)
 
 
 def evaluate_coord(samplePoint: SamplePoint) -> tuple[RoadConditionResult, Optional[date]]:
@@ -32,6 +49,9 @@ def evaluate_coord(samplePoint: SamplePoint) -> tuple[RoadConditionResult, Optio
             None,
         )
 
+    if SAVE_DEBUG_STREETVIEW_IMAGES:
+        _save_debug_streetview_image(image, samplePoint, image_date)
+
     return analyze_road_image(image), image_date
 
 
@@ -51,7 +71,11 @@ def evaluate_chunk(sample_points: list[SamplePoint], chunk: SegmentsChunk) -> No
     raw_avg_score = round(sum(ev.condition_score for ev, _ in target_evaluations) / sample_count, 1)
     max_ai_score = ROAD_TYPE_AI_POLICY.get(chunk.road_type, {}).get("max_ai_score", 5.0)
     avg_score = min(raw_avg_score, max_ai_score)
-    avg_confidence = round(sum(ev.confidence for ev, _ in target_evaluations) / sample_count, 2)
+    avg_confidence = sum(ev.confidence for ev, _ in target_evaluations) / sample_count
+    
+    if len(valid_evaluations) == 1 and chunk.length >= MIN_LENGTH_FOR_TWO_SAMPLES_M:
+        avg_confidence *= SINGLE_SAMPLE_LONG_CHUNK_CONF_PENALTY
+    avg_confidence = round(avg_confidence, 2)
 
     valid_dates = [img_date for _, img_date in valid_evaluations if img_date is not None]
     representative_date = min(valid_dates) if valid_dates else None

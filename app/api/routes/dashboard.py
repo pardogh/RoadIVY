@@ -51,7 +51,7 @@ def classify_routes_batch(
     db: Session = Depends(get_db)
 ):
     """
-    Fase 1: Valhalla (parallelo) -> osm_classifier (con db) -> salvataggio in cache.
+    Fase 1: Valhalla (parallelo) -> osm_classifier (con db) -> salvataggio in cache
     """
     if not payload:
         raise HTTPException(status_code=400, detail="Empty paylaod")

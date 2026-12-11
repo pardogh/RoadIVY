@@ -211,12 +211,16 @@ def compute_chunk_ai_priority(chunk: SegmentsChunk, route_length: float = 0.0) -
 
     return 0.35 * uncertainty + 0.25 * risk_weight + 0.20 * length_impact + 0.20 * severity_factor
 
+MIN_LENGTH_FOR_TWO_SAMPLES_M = 1500.0
+
+
 def estimate_chunk_samples(chunk: SegmentsChunk, interval_scale: float = 1.0) -> int:
     """Stima il numero di foto da campionare per un chunk dato uno scale factor sull'intervallo."""
     policy = ROAD_TYPE_AI_POLICY.get(chunk.road_type)
     base_interval = policy["sample_interval_m"] if policy else 1000
     interval = base_interval * max(1.0, interval_scale)
-    return max(round(chunk.length / interval), 1)
+    min_samples = 2 if chunk.length >= MIN_LENGTH_FOR_TWO_SAMPLES_M else 1
+    return max(round(chunk.length / interval), min_samples)
 
 
 def get_sample_points_from_chunk(

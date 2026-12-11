@@ -13,3 +13,4 @@ dumped_projects/
 .pytest_cache
 jsconfig.json
 node_modules/
+debug_streetview/

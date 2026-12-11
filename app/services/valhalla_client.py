@@ -94,7 +94,7 @@ def parse_edges(response: dict) -> list[ValhallaSegment]:
 
     return valhalla_segment_list    
 
-def _haversine_m(p1: Coord, p2: Coord) -> float:
+def _haversine_m(p1: Coord, p2: Coord) -> float:          # Ritorna la distanza tra due punti su una sfera. Lo utilizzo per sapere che distanza c'è tra due coppie di coordinate adiacenti 
     r = 6_371_000.0
     lat1, lon1 = math.radians(p1[0]), math.radians(p1[1])
     lat2, lon2 = math.radians(p2[0]), math.radians(p2[1])

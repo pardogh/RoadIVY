@@ -74,7 +74,6 @@ def save_user_favorite_route_title(
     route_key: str,
     db: Session = Depends(get_db),
     current_user: UserModel = Depends(get_current_user),
-    
 ):
     result = update_user_saved_route(
         session=db,

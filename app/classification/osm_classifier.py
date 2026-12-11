@@ -2,7 +2,7 @@ from app.models import ValhallaSegment, ClassifiedSegment
 from app.classification.base import BaseClassifier
 from typing import Optional
 
-# road_class di Valhalla -> tua categoria di tipo strada
+# road_class di Valhalla -> categorie interne tipologia strada
 ROAD_TYPE_MAP: dict[str, str] = {
     "motorway": "motorway",
     "trunk": "primary",
@@ -14,7 +14,7 @@ ROAD_TYPE_MAP: dict[str, str] = {
     "residential": "urban"
 }
 
-# surface di Valhalla -> tua categoria di superficie (senza punteggio)
+# surface di Valhalla -> categoria interna superficie stradale
 SURFACE_MAP: dict[str, str] = {
     "paved_smooth": "asphalt",
     "paved": "asphalt",
@@ -88,6 +88,7 @@ def apply_speed_adjustment(
     surface_type: str,
     speed: Optional[int],
 ) -> tuple[float, float]:
+    """Se la strada è tertiary o rural applica correzioni allo score e confidence in base a tag speed."""
     if speed is None or surface_type == "dirt":
         return score, confidence
 
@@ -111,7 +112,8 @@ class OsmRulesClassifier(BaseClassifier):
         if road_type is None:
             return None
 
-        if segment.use in LOW_QUALITY_USES:
+        # Se il tag use è incluso in questa lista posso presupporre strada rurale
+        if segment.use in LOW_QUALITY_USES:      
             road_type = "rural"
 
         # 2. Ricava o assumi la superficie

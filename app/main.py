@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api.routes import dashboard, auth, favorites, index
 
@@ -19,6 +20,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+
+@app.middleware("http")
+async def add_static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/assets/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    elif path.startswith(("/css/", "/js/")):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 # Registrazione dei router modulari
 app.include_router(dashboard.router, prefix="/api/routes", tags=["Dashboard"])

@@ -167,7 +167,7 @@ def get_pois_along_route(
     wkt_coords = ", ".join(f"{lon} {lat}" for lat, lon in points_list) # lat, lon => lon lat 
     route_wkt = f"SRID=4326;LINESTRING({wkt_coords})"
 
-    per_category_limit = max(1, (limit + len(categories) - 1) // len(categories))
+    per_category_limit = max(1, (limit + len(categories) - 1) // len(categories))         #definisce un limite massimo di poi(diviso per categoria) nel caso vengano selezionate più categorie contemporaneamente
 
     query = text("""
         WITH route_line AS (
@@ -243,8 +243,19 @@ def get_pois_along_route(
         cosa che rende i calcoli più complicati(trigonometrici), ma restituisce risultati ottimali e precisi
 
     Viene selezionati ogni singolo POI che ha coordinate rientranti in un raggio di x metri attorno a uno dei 
-    punti che compongono route_line. Infine viene incrociato alla lista di categorie richieste e messo in ordine per distanza
-    dal punto facente parte del per
+    punti che compongono route_line. Infine viene incrociato alla lista di categorie richieste e messo in ordine per distanza.
+
+    OVER (...) trasforma ROW_NUMBER() in una window function (funzione finestra): a differenza di GROUP BY, non accorpa le righe ma calcola un numero per ogni riga guardando il "gruppo" definito tra parentesi.
+
+    ROW_NUMBER() OVER (
+        PARTITION BY p.category
+        ORDER BY ST_Distance(p.geom, r.geog) ASC
+    ) AS cat_rank
+    
+    PARTITION BY p.category: divide i POI per categoria (food, fuel, nature, ecc.) e fa ripartire la numerazione da 1 per ciascuna categoria.
+
+    
+    ORDER BY ST_Distance(...) ASC: dentro ogni categoria ordina i POI dal più vicino alla strada al più lontano.
     
 """
 

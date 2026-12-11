@@ -141,30 +141,37 @@ body.favorites-page {
     gap: 0.4rem;
     padding: 0 0.55rem 0 0.7rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
     cursor: text;
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, backdrop-filter 0.2s ease;
     z-index: 2;
 }
 
 /* Stato vuoto: barra semitrasparente discreta */
 .card-title-box.is-empty {
-    background: rgba(255, 255, 255, 0.35);
-    border: 1px dashed rgba(15, 23, 42, 0.28);
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(1px);
+    -webkit-backdrop-filter: blur(1px);
+    border: 1px dashed rgba(15, 23, 42, 0.26);
     box-shadow: none;
 }
 
 .card-title-box.is-empty:hover {
-    background: rgba(255, 255, 255, 0.65);
-    border-color: rgba(15, 23, 42, 0.45);
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border-color: rgba(15, 23, 42, 0.42);
 }
 
 /* Stato editing attivo */
 .card-title-box.is-editing {
-    background: #ffffff;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--color-primary-blue, #2563eb);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
     padding-right: 0.3rem;
@@ -339,6 +346,12 @@ body.favorites-page {
     align-items: center;
     justify-content: center;
     color: var(--color-asphalt-dark);
+}
+
+.route-preview-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .route-quality-box {

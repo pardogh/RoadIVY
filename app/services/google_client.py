@@ -97,7 +97,7 @@ def parse_streetview_date(raw_date: Optional[str]) -> Optional[date]:
 
 
 def check_streetview_metadata(coordinates: Coord) -> tuple[bool, Optional[date]]:
-    """Checks wether the coords given corresponds to a existing google streetview image"""
+    """Checks whether the coords given corresponds to a existing google streetview image"""
     maps_url = (
         f"{STREETVIEW_URL}/metadata?"
         f"location={coordinates[0]},{coordinates[1]}&"
@@ -128,7 +128,7 @@ def check_streetview_metadata(coordinates: Coord) -> tuple[bool, Optional[date]]
         
     
 def fetch_streetview_image(sample_point: SamplePoint) -> tuple[Optional[bytes], Optional[date]]:
-    """Retrive through google streetview api road image"""
+    """Retrieve through google streetview api road image"""
     found, image_date =  check_streetview_metadata(sample_point.coord)
     if found:
         maps_url = (
@@ -151,7 +151,7 @@ def fetch_streetview_image(sample_point: SamplePoint) -> tuple[Optional[bytes], 
         else:
             return None, None
     else:
-        #Non esiste un'immagine della strada nel raggio di 150 metri --> probabilmente non c'è proprio la mappatura di quella strada
+        #Non esiste un'immagine della strada nel raggio di 50 metri --> probabilmente non c'è proprio la mappatura live di quella strada
         return None, None
     
 

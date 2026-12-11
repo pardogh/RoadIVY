@@ -75,7 +75,7 @@ def combine_osm_and_db_estimate(osm_seg: ClassifiedSegment, db_seg: ClassifiedSe
 
 
 def apply_bayesian_fusion(ai_seg: ClassifiedSegment, osm_seg: Optional[ClassifiedSegment]) -> None:
-    """Applica decadimento su imagery_date e fusione Bayesiana col prior OSM in-place (per coerenza tra Richiesta 1 e 2)."""
+    """Applica il decadimento su imagery_date e la fusione Bayesiana col prior OSM in-place."""
     if ai_seg.imagery_date:
         ref_dt = datetime(
             year=ai_seg.imagery_date.year,

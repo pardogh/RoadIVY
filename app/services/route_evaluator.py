@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 CRITICAL_DB_MISS_THRESHOLD = 0.25
 MIN_AI_PRIORITY_SCORE = 0.45
-HIGH_PRIORITY_THRESHOLD = 0.65
+HIGH_PRIORITY_THRESHOLD = 0.55
 MAX_AI_SAMPLES_PER_ROUTE = 40
 
 def evaluate_road(route: GoogleMapsRoute, pairs: list[SegmentTuple], cache_dict: dict[str,ClassifiedSegmentModel], db: Session):

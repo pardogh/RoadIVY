@@ -1,12 +1,16 @@
-<DOCTYPE html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="RoadIVY — Analisi della qualità del manto stradale, tipologia delle strade e punti di interesse lungo il percorso.">
     <title>Dashboard - RoadIVY</title>
-    
+
+    <link rel="preconnect" href="https://maps.googleapis.com">
+    <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
+
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/dashboard.css?v=3">
 </head>
 <body class="dashboard-page">
 
@@ -353,9 +357,9 @@
     <script src="js/session.js"></script>
     <!-- Dashboard JS — caricati in ordine di dipendenza -->
     <script src="js/dashboard/constants.js"></script>
-    <script src="js/dashboard/utils.js"></script>
+    <script src="js/dashboard/utils.js?v=3"></script>
     <script src="js/dashboard/map-drawing.js"></script>
-    <script src="js/dashboard/cards.js"></script>
+    <script src="js/dashboard/cards.js?v=3"></script>
     <script src="js/dashboard/api.js"></script>
     <script src="js/dashboard/init.js"></script>
     <!-- Caricato DOPO init.js così window.initMap è sempre già definita -->
