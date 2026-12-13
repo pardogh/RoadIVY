@@ -757,6 +757,3 @@ document.addEventListener("DOMContentLoaded", () => {
 
 elemSearchInput.addEventListener("input", handleFilterAndSort);
 elemSortSelect.addEventListener("change", handleFilterAndSort);
-
-
-// TODO: Aggiungere creazione link per google maps 

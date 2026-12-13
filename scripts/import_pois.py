@@ -122,6 +122,24 @@ def flush_batch(session, batch: dict[str, dict]) -> int:
     return count
 
 
+"""
+Way e node i due mattoni base con cui OpenStreetMap rappresenta gli oggetti sulla mappa, e in osmium.SimpleHandler sono le due callback che apply_file() chiama automaticamente mentre scorre il file .osm.pbf:
+
+node (punto singolo): è una singola coordinata (lat, lon) con dei tag — ad esempio un bar, 
+un benzinaio o un punto panoramico segnati con un semplice pin. 
+Ogni volta che osmium legge un nodo dal file, chiama automaticamente def node(self, n).
+
+way (sequenza di nodi → linea o poligono): è un insieme di nodi collegati, usato sia per le strade sia per disegnare 
+il perimetro di edifici o aree (castelli, musei, ristoranti, officine, aree picnic). 
+Ogni volta che osmium legge una way, chiama automaticamente def way(self, w).
+
+Perché li gestisci entrambi?
+ Perché su OpenStreetMap moltissimi POI non sono un singolo punto (node), 
+ ma sono taggati direttamente sull'edificio (way). 
+ Se gestissi solo node perderesti una grossa fetta di castelli, musei e ristoranti: 
+ in way() quindi fai la media delle coordinate dei vertici (centroide) per ricondurre anche l'edificio a un singolo POINT salvabile nella tabella pois.
+"""
+
 class PoiImportHandler(osmium.SimpleHandler):
     def __init__(self,session):
         super().__init__()

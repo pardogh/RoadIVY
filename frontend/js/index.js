@@ -18,7 +18,6 @@ function renderGlobalStats(data) {
 }
 
 function loadGlobalStats() {
-    // TODO: fai qui la fetch GET verso STATS_API_URL e passa il JSON a renderGlobalStats(data)
     fetch(`${STATS_API_URL}`, {
         method: "GET",
     })

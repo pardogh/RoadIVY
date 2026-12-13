@@ -16,7 +16,6 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="RoadQualityAI API")
 
-# Fondamentale finché servite il frontend da un'altra porta (es. Live Server :5500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # In produzione restringere al dominio del frontend
@@ -49,7 +48,7 @@ FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 @app.get("/dashboard.html", response_class=HTMLResponse, include_in_schema=False)
 def serve_dashboard():
     html = (FRONTEND_DIR / "dashboard.html").read_text(encoding="utf-8")
-    frontend_key = getenv("GOOGLE_MAPS_FRONTEND_API_KEY", "")
+    frontend_key = getenv("GOOGLE_MAPS_FRONTEND_API_KEY") or getenv("FRONTEND_API_KEY") or ""
     return HTMLResponse(content=html.replace("__GOOGLE_MAPS_FRONTEND_API_KEY__", frontend_key))
 
 
